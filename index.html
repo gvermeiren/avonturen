@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Drie avonturen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=Courier+Prime:wght@400;700&display=swap">
+<style>
+/* VOICE: speelse spelhal-kast uit de jaren 90, droog en warm; geen marketingtaal.
+   IDEA: het keuzescherm van een oude spellenkast: drie spellen, elk met zijn eigen doosillustratie.
+   PICTURE: de echte pixelscènes uit de drie spellen, groot en scherp, als doosvoorkant.
+   COLOUR and TYPE: nachtblauw #070a14 van de spellen, papier #e6e0cf, geel #ffe08a als enige accent; VT323 voor titels, Courier Prime voor tekst.
+   LAYOUT: smalle kop, dan drie spellen onder elkaar: beeld over de volle breedte, tekst in twee kolommen eronder, onder 760px in één kolom. */
+:root{color-scheme:dark;--bg:#070a14;--panel:#10162a;--edge:#24304f;--ink:#e6e0cf;--mut:#8c93a8;--hi:#ffe08a;--teal:#5fb8ad}
+:root[data-theme=light]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 'Courier Prime',ui-monospace,monospace;overflow-x:clip}
+h1,h2,.px{font-family:VT323,ui-monospace,monospace;font-weight:400;letter-spacing:.5px}
+a{color:var(--hi)}
+:focus-visible{outline:3px solid var(--hi);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{padding:clamp(28px,5vw,56px) max(5vw,16px) 8px;max-width:1240px;margin:0 auto}
+.top h1{font-size:clamp(46px,8vw,84px);line-height:.95;margin:0;color:var(--hi);text-shadow:3px 3px 0 #6a1e14;text-wrap:balance}
+.top p{max-width:62ch;margin:14px 0 0;color:var(--ink)}
+.top .tag{display:inline-block;margin-top:14px;font:13px 'Courier Prime',monospace;color:var(--mut)}
+</style>
+<header class="top">
+ <h1>Drie avonturen</h1>
+ <p>Point-and-click zoals in de VGA-spellen van de jaren 90: kijk rond, raap op, combineer en praat. Elk avontuur duurt ongeveer een uur, in drie hoofdstukken.</p>
+ <span class="tag">Werkt op computer en gsm. Je voortgang blijft bewaard in deze browser.</span>
+</header>
+
+<style>
+.list{max-width:1240px;margin:0 auto;padding:24px max(5vw,16px) 40px;display:grid;gap:clamp(22px,3vw,36px)}
+.game{display:grid;grid-template-columns:minmax(0,1fr);background:var(--panel);border:2px solid var(--edge);box-shadow:6px 6px 0 #02040a}
+.shot{display:block;position:relative;background:#000;aspect-ratio:20/9;overflow:hidden}
+.shot img{width:100%;height:100%;object-fit:cover;image-rendering:pixelated;display:block;transition:transform .4s}
+.shot:hover img{transform:scale(1.03)}
+.shot .stamp{position:absolute;left:12px;top:12px;font:22px VT323,monospace;color:#ff8a6a;border:2px solid #ff8a6a;padding:0 8px;background:rgba(7,10,20,.75);transform:rotate(-3deg)}
+.info{padding:clamp(18px,2.4vw,30px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:6px clamp(20px,3vw,44px);align-items:start}
+.info .l,.info .r{display:flex;flex-direction:column;gap:10px}
+.info h2{font-size:clamp(38px,4.6vw,54px);line-height:1;margin:0;color:var(--hi)}
+.info .where{color:var(--teal);font-size:15px;margin:0}
+.info p{margin:0}
+.meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--mut);margin:2px 0 0;padding:0;list-style:none}
+.meta li{white-space:nowrap}
+.state{font-size:14px;color:var(--mut);min-height:1.4em}
+.state b{color:var(--ink);font-weight:700}
+.go{align-self:flex-start;display:inline-flex;align-items:center;min-height:48px;padding:8px 22px;background:#1e4a44;color:#fff;border:2px solid var(--teal);font:26px VT323,monospace;text-decoration:none;box-shadow:4px 4px 0 #02040a}
+.go:hover{background:#26605a}
+.go:active{transform:translate(2px,2px);box-shadow:2px 2px 0 #02040a}
+@media(max-width:760px){.info{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main class="list" id="list"></main>
+
+<style>
+.foot{max-width:1240px;margin:0 auto;padding:8px max(5vw,16px) 48px;color:var(--mut);font-size:14px}
+.foot ul{margin:8px 0 0;padding-left:20px}
+.foot li{margin:4px 0}
+</style>
+<footer class="foot">
+ <p class="px" style="font-size:24px;color:var(--ink);margin:0">Hoe speel je?</p>
+ <ul>
+  <li>Kies onderaan een werkwoord (Kijk naar, Pak op, Gebruik, Praat met…) en tik dan op iets in de scène.</li>
+  <li>Je spullen staan rechts, op een gsm onderaan. Tik twee voorwerpen na elkaar aan om ze te combineren.</li>
+  <li>Vast? In het logboek zit een hintknop die alleen de volgende stap verklapt.</li>
+  <li>Zet het geluid aan voor de muziek. Linksboven in elk spel kom je terug op deze pagina.</li>
+ </ul>
+ <p style="margin-top:18px">Alle verhalen en personages zijn verzonnen.</p>
+</footer>
+
+<script>
+{
+const G=[
+ {f:'hoogtij',key:'hoogtij-spel-v1',t:'Hoogtij',stamp:'AVONDKLOK',where:'Antwerpen · 3 september 1944',
+  p:'De Duitsers trekken weg uit Antwerpen, maar ze willen de haven niet heel achterlaten. Jij bent Lies, telefoniste en lid van het verzet. Je hebt tot het hoogtij van 04:17.',
+  alt:'Een kaai in Antwerpen bij nacht, met een kraan, de Schelde en een Duitse wachtpost aan het havenkantoor.'},
+ {f:'sterrenschijf',key:'sterrenschijf-spel-v1',t:'De Sterrenschijf',stamp:'LUXOR · 1934',where:'Egypte · maart 1934',
+  p:'Jij bent dr. Ida Vanhove, egyptologe uit Gent. Je vond het graf van een sterrenpriester, maar je eigen financier wil de vondst stelen. En hij heeft dynamiet bij.',
+  alt:'Een gang in een Egyptisch graf, met beelden van Anubis en een verzegelde deur met sterren.'},
+ {f:'nachtshift',key:'nachtshift-spel-v2',t:'De Nachtshift',stamp:'LOCKDOWN',where:'Antwerpse haven · vandaag · 23:47',
+  p:'Een datacenter in de haven wordt overgenomen, en alle deuren vallen in het slot. Jij bent Sam, de nachttechnicus, en de enige die nog vrij rondloopt.',
+  alt:'Een laadkade van een datacenter, met een bestelwagen onder rode lampen.'}];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function state(k){try{const s=JSON.parse(localStorage.getItem(k)||'null');if(!s||!s.room)return null;const n=Object.keys(s.sol||{}).filter(x=>s.sol[x]).length;return{ch:s.ch|0,n}}catch(e){return null}}
+const L=document.getElementById('list');
+L.innerHTML=G.map(g=>{const s=state(g.key);const st=!s?'Nog niet gespeeld.':s.ch>=9?'<b>Uitgespeeld.</b> Opnieuw spelen kan via het titelscherm.':`<b>Bezig:</b> hoofdstuk ${Math.min(s.ch,3)}, ${s.n} van 11 doorbraken.`;
+ return `<article class="game"><a class="shot" href="${g.f}.html" tabindex="-1" aria-hidden="true"><img src="img/${g.f}.png" alt="${esc(g.alt)}" width="960" height="432" loading="lazy"><span class="stamp">${esc(g.stamp)}</span></a>
+ <div class="info"><div class="l"><h2>${esc(g.t)}</h2><p class="where">${esc(g.where)}</p><ul class="meta"><li>± 1 uur</li><li>3 hoofdstukken</li><li>7 kamers</li><li>11 doorbraken</li></ul></div><div class="r"><p>${esc(g.p)}</p><p class="state">${st}</p><a class="go" href="${g.f}.html">${s&&s.ch<9?'Verder spelen':'Spelen'} ▸</a></div></div></article>`}).join('');
+}
+</script>
+</body>
+</html>

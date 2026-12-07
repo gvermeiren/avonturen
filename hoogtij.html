@@ -1,0 +1,1412 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hoogtij</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=Caveat:wght@500;700&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: verzetsavontuur met droge humor in de personages; de oorlog zelf blijft ernstig.
+   IDEA: een VGA-avonturenspel uit de jaren 90, met werkwoordenbalk en inventaris onder de scène.
+   PICTURE: de pixelscène zelf: Antwerpen in september 1944, verduistering, maanlicht op de Schelde.
+   COLOUR/TYPE: diep nachtblauw, teal werkwoorden, geel voor wat oplicht; VT323 voor het spel, Courier Prime voor documenten, Caveat voor handschrift.
+   LAYOUT: titelbalk, scène, zinsregel, werkwoorden + inventaris; onder 600px stapelt alles. */
+:root{color-scheme:dark;--bg:#070a14;--panel:#10162a;--edge:#24304f;--verb:#5fb8ad;--hi:#ffe08a;--ink:#e6e0cf;--mut:#8c93a8;--paper:#f2e8cf;--pink:#2a2318;--ok:#2f7a4f;--bad:#a43a32}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:20px/1.25 VT323,ui-monospace,monospace;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--hi);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#game{max-width:980px;margin:0 auto;padding:8px}
+#top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:4px 2px 8px}
+#top h1{font-size:28px;margin:0;font-weight:400;color:var(--hi);letter-spacing:.5px;flex:1 1 auto}
+#top .ch{color:var(--mut);font-size:19px}
+.tb{background:var(--panel);border:2px solid var(--edge);border-radius:4px;padding:6px 12px;min-height:44px;font-size:20px;color:var(--verb)}
+.tb:hover{color:var(--hi)}
+#stage{position:relative;border:3px solid #000;box-shadow:0 0 0 2px var(--edge);background:#000}
+body.cut #stage::before,body.cut #stage::after{content:'';position:absolute;left:0;right:0;height:8%;background:#000;z-index:2;pointer-events:none}body.cut #stage::before{top:0}body.cut #stage::after{bottom:0}
+body.cut #ui{opacity:.35;pointer-events:none}body.cut #scr{cursor:default}#speech{z-index:3}
+#portrait{position:absolute;left:1.5%;top:10%;width:14%;max-width:112px;background:linear-gradient(#1c2848,#0b1020);border:3px solid #fff;border-radius:3px;padding:3px 3px 0;z-index:3;pointer-events:none;box-shadow:3px 3px 0 #000}#portrait canvas{display:block;width:100%;image-rendering:pixelated}#portrait b{display:block;text-align:center;font:400 clamp(14px,2.2vw,20px) VT323,monospace;color:#e8eef8;line-height:1.1}
+#skipCut{position:absolute;right:8px;bottom:calc(8% + 6px);z-index:4;background:rgba(10,14,28,.85);color:#ffe08a;border:2px solid #ffe08a;font:20px VT323,monospace;padding:4px 10px;min-height:40px;cursor:pointer}
+#spots{position:absolute;inset:0;pointer-events:none}#spots button{position:absolute;pointer-events:none;opacity:0;padding:0;margin:0;border:0;background:transparent;min-height:0}#spots button:focus-visible{opacity:1;outline:2px dashed #ffe08a;outline-offset:-2px}
+#scr{display:block;width:100%;aspect-ratio:320/144;image-rendering:pixelated;cursor:crosshair;touch-action:manipulation}
+#speech{position:absolute;left:50%;top:5%;transform:translate(-50%,-100%);width:min(60%,520px);text-align:center;font-size:clamp(20px,3vw,28px);line-height:1.1;text-shadow:2px 0 #000,-2px 0 #000,0 2px #000,0 -2px #000,2px 2px #000;pointer-events:none}
+#toast{position:absolute;left:50%;bottom:6%;transform:translateX(-50%);background:#0d2a22;border:2px solid #5fb8ad;color:#dff7ef;padding:6px 14px;font-size:20px;border-radius:4px;transition:opacity .4s;pointer-events:none;white-space:nowrap}
+#ui{background:#040814;border:3px solid #000;box-shadow:0 0 0 2px var(--edge);margin-top:6px;padding:6px 10px 10px}
+#sent{color:#9fe3da;font-size:22px;min-height:28px;text-align:center}
+#pad[hidden]{display:none!important}#pad{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:12px;margin-top:4px}
+#verbs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}
+#verbs button{background:#081226;border:2px solid #16304a;border-radius:2px;color:#4fb3b8;font-size:23px;min-height:40px;text-align:center;padding:0 4px}#verbs button.on{border-color:#4fb3b8}
+#verbs button:hover,#verbs button.on{color:var(--hi)}
+#inv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;align-content:start}
+#inv button{background:#0a0f1f;border:2px solid var(--edge);border-radius:3px;min-height:52px;padding:2px;display:grid;place-items:center}
+#inv button.on{border-color:var(--hi)}
+#inv img{width:48px;height:36px;image-rendering:pixelated}
+#inv .empty{border-style:dashed;opacity:.35}
+:fullscreen body,body:fullscreen{background:var(--bg)}:fullscreen #stage{border:0;box-shadow:none}#game{transition:max-width .2s}
+@media(max-width:600px){#speech{width:94%;font-size:17px;line-height:1.05}#top{gap:6px}#top .ch{order:9;flex-basis:100%;font-size:17px}.tb{padding:4px 10px}#pad{grid-template-columns:1fr}#verbs button{font-size:22px;min-height:44px}#top h1{font-size:24px}}
+</style>
+<div id="game">
+  <div id="top"><h1><a href="index.html" title="Terug naar alle avonturen" aria-label="Hoogtij: terug naar alle avonturen" style="color:inherit;text-decoration:none">‹ Hoogtij</a></h1><span class="ch" id="chap"></span><button class="tb" id="bSnd">Geluid aan</button><button class="tb" id="bFs" hidden>Volledig scherm</button><button class="tb" id="bLog">Logboek</button><button class="tb" id="bMenu">Menu</button></div>
+  <div id="stage"><canvas id="scr" width="320" height="144" aria-label="Spelscène"></canvas><div id="spots" aria-label="Voorwerpen in de scène"></div><div id="portrait" hidden aria-hidden="true"><canvas width="40" height="44"></canvas><b></b></div><button id="skipCut" type="button" hidden>Overslaan ▸▸</button><div id="speech" hidden></div><div id="toast" style="opacity:0"></div></div>
+  <div id="ui"><div id="sent">&nbsp;</div><div id="pad"><div id="verbs"></div><div id="inv"></div></div></div>
+</div>
+
+<style>
+#modal{position:fixed;inset:0;background:rgba(3,5,12,.82);display:grid;place-items:center;padding:12px;z-index:9}
+#modal[hidden]{display:none}
+.sheet{position:relative;width:min(760px,100%);max-height:calc(100dvh - 24px);overflow:auto;background:var(--paper);color:var(--pink);border-radius:4px;box-shadow:0 10px 40px #000;font:16px/1.5 "Courier Prime",ui-monospace,monospace;padding:20px clamp(14px,4vw,32px) 24px}
+.sheet.dark{background:#141b31;color:var(--ink);font:20px/1.3 VT323,monospace}
+.xb{position:sticky;top:-20px;float:right;margin:-10px -14px 0 0;background:#2a2318;color:#f2e8cf;border:0;border-radius:3px;min-height:44px;padding:0 14px;font:16px "Courier Prime",monospace;z-index:2}
+.sheet h2{font:700 26px/1.1 "Courier Prime",monospace;margin:4px 0 10px;text-wrap:balance}
+.sheet.dark h2{font:400 34px VT323,monospace;color:var(--hi)}
+.sheet h3{font:700 15px "Courier Prime",monospace;letter-spacing:.06em;margin:18px 0 6px;text-transform:uppercase}
+.sheet p{margin:0 0 10px}
+.hand{font:500 24px/1.25 Caveat,cursive;color:#1f2a55}
+.q{font-weight:700;margin-top:14px}
+.btn{background:#1d4b47;color:#fff;border:0;border-radius:3px;min-height:44px;padding:0 16px;font:700 16px "Courier Prime",monospace}
+.btn.alt{background:#5b4a32}
+.btn:hover{filter:brightness(1.15)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.sheet input[type=text],.sheet textarea{font:16px "Courier Prime",monospace;padding:8px 10px;border:2px solid #8a7a5a;background:#fffaf0;color:#2a2318;border-radius:3px;min-height:44px}
+.fb{min-height:24px;font-weight:700;margin-top:6px}
+.fb.bad{color:var(--bad)}
+.bev{background:#e3f1e6;color:#1f2a22;font:16px/1.5 'Courier Prime',monospace;border:2px dashed var(--ok);padding:10px 12px;margin-top:12px;border-radius:3px}
+.mg{display:inline-flex;gap:6px;align-items:center;vertical-align:middle}.md{width:12px;height:12px;border-radius:50%;background:currentColor;flex:none}.mh{width:32px;height:12px;border-radius:6px;background:currentColor;flex:none}
+.mtab{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:4px 18px;margin-top:6px}.mtab div{display:flex;align-items:center;gap:14px;min-height:30px}.mtab b{font-size:20px;width:18px}
+.mstrip{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.mstrip>div{border:2px solid #5a6a8a;border-radius:4px;padding:8px 10px;color:#fff2a8}.mstrip>div.now{border-color:#fff2a8;background:#2a3350}.mstrip small{display:block;color:#9aa4bc;font-size:15px;margin-bottom:4px}
+.lk div{padding:2px 0 4px}.lk b{font-weight:700;margin-right:4px}.hulp{margin:10px 0;background:#fffaf0;border:1px solid #d6cba8;border-radius:3px;padding:6px 12px}.hulp summary{cursor:pointer;font-weight:700;min-height:36px;display:flex;align-items:center}.hulp p{margin:6px 0}
+@media(max-width:600px){.grid5 th{padding:0 1px!important}.grid5 th.v span{line-height:1}.grid5 button{min-width:20px!important;padding:0!important;height:34px!important;font-size:17px!important}.grid5 td:first-child{padding:0 4px!important;font-size:13px}.grid5 th.v{height:84px}.grid5 th.v span{font-size:11px}}
+.seg.col{display:flex;flex-direction:column;width:100%;max-width:640px}.seg.col button{width:100%;padding:8px 12px;min-height:44px}.seg.col button+button{border-left:0;border-top:2px solid #8a7a5a}
+.clue{margin:0;padding:12px 14px 12px 40px;background:#fffdf3;border:1px solid #d6cba8;box-shadow:2px 3px 0 #d6cba8;font:500 23px/1.2 Caveat,cursive;color:#1f2a55}.clue li{padding:6px 0;border-bottom:1px dashed #d6cba8}.clue li:last-child{border-bottom:0}
+.pcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:10px;margin:8px 0}.pcard{background:#fffaf0;border:2px solid #8a7a5a;border-radius:4px;padding:8px 10px}.pcard>b{font-size:18px}.pcard .gl{font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:#6a5a3a;margin:8px 0 3px}.pcard .opts{display:flex;flex-wrap:wrap;gap:4px}.pcard .opts button{min-height:40px;min-width:44px;padding:2px 8px;border:2px solid #8a7a5a;background:#fff;border-radius:3px;font:700 14px 'Courier Prime',monospace;color:#2a2318}.pcard .opts button.on{background:#2a2318;color:#f2e8cf;border-color:#2a2318}
+.bev b{color:var(--ok)}
+table.t{border-collapse:collapse;width:100%;font-size:14px;margin:6px 0}
+table.t th,table.t td{border-bottom:1px solid #c9b98f;padding:6px 6px;text-align:left;vertical-align:top}
+table.t th{font-size:12px;letter-spacing:.05em;text-transform:uppercase}
+table.t td.n{text-align:right;white-space:nowrap}
+table.t tr.pick{cursor:pointer}
+table.t tr.pick:hover{background:#efe0b8}
+table.t tr.sel{background:#f5d77a}
+.scroll{overflow-x:auto}
+.mail{background:#fff;border:1px solid #c9c1ad;padding:12px 14px;border-radius:3px}
+.mail .hd{font-size:13px;border-bottom:1px solid #ddd;padding-bottom:6px;margin-bottom:8px;color:#555}
+.slots{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:10px 0}
+.slots button{min-height:56px;border:2px dashed #8a7a5a;background:#fffaf0;border-radius:3px;font:14px "Courier Prime",monospace;color:#2a2318;padding:2px}
+.slots button b{display:block;font-size:12px;color:#8a7a5a}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:flex;align-items:center;gap:6px;background:#fffaf0;border:2px solid #8a7a5a;border-radius:3px;min-height:44px;padding:2px 10px 2px 4px;font:15px "Courier Prime",monospace;color:#2a2318}
+.chip canvas,.ava{image-rendering:pixelated}
+.grid5 td,.grid5 th{text-align:center!important;padding:0!important}.grid5 td{border:1px solid #c9b98f}
+.grid5 th.v{height:96px;vertical-align:bottom}
+.grid5 th.v span{writing-mode:vertical-rl;transform:rotate(180deg);font-size:12px;padding:4px 0}
+.grid5 button{width:100%;min-width:30px;height:38px;border:0;background:transparent;font:700 20px "Courier Prime",monospace;color:#2a2318}
+.grid5 td.sep{border-left:3px solid #2a2318}
+.grid5 td:first-child{text-align:left!important;padding:0 6px!important;font-weight:700}
+.clues li{margin-bottom:4px}
+.fiche{background:#fffdf3;border:1px solid #d6cba8;padding:14px;box-shadow:2px 3px 0 #d6cba8;background-image:repeating-linear-gradient(#fffdf3 0 27px,#c9d9ef 27px 28px)}
+.word{display:flex;gap:3px;flex-wrap:wrap;margin:4px 0 12px}
+.word input{width:28px;height:34px;text-align:center;padding:0;border:1.5px solid #8a7a5a;background:#fffaf0;font:700 17px "Courier Prime",monospace;text-transform:uppercase;border-radius:2px;color:#2a2318}
+.word input.k{background:#f5d77a;border-color:#2a2318}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 12px}
+.tabs button{border:2px solid #8a7a5a;background:#fffaf0;border-radius:3px;min-height:40px;padding:0 10px;font:700 14px "Courier Prime",monospace;color:#2a2318}
+.tabs button.on{background:#2a2318;color:#f2e8cf}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.card{background:#fffaf0;border:1px solid #d6cba8;padding:10px;border-radius:3px;font-size:14px}
+.card.dk{background:#2b2a30;color:#eee;border:0}
+.card>b:first-child{display:block;margin-bottom:4px}
+.pol{text-align:center}
+.pol .ava{width:72px;height:96px;background:repeating-linear-gradient(#d8d8dc 0 9px,#bdbdc4 9px 10px);display:block;margin:0 auto 6px}
+.pol .nm{font:700 22px Caveat,cursive}
+.plan{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border:3px solid #2a2318;font:600 18px Caveat,cursive;text-align:center;margin-top:8px}
+.plan div{border:1.5px solid #2a2318;padding:10px 2px;min-height:56px}
+.plan .g{grid-column:1/-1;background:#e7dcc0;font:700 12px "Courier Prime",monospace;letter-spacing:.2em;min-height:0}
+.plan .lk::after{content:" \1F512";font-size:12px}
+.plan .vz{background:repeating-linear-gradient(45deg,#f2e8cf 0 6px,#e3d6b5 6px 8px)}
+.calc{background:#1c2235;color:#e6e0cf;border-radius:8px;padding:10px;max-width:300px;margin-top:10px;font:20px VT323,monospace}
+.calc .disp{background:#0b2b28;color:#8ff0dc;font-size:28px;text-align:right;padding:6px 10px;border-radius:4px;overflow-x:auto;white-space:nowrap;min-height:44px}
+.calc .keys{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:8px}
+.calc .keys button{min-height:44px;border:0;border-radius:4px;background:#2d3550;font-size:24px}
+.calc .keys button.op{background:#3d5a6c}
+.phone{max-width:380px;margin:0 auto;background:#0d1220;border-radius:26px;padding:16px;color:#e6e0cf;font:18px/1.35 VT323,monospace}
+.phone .apps{display:grid;gap:8px}
+.phone .apps button{min-height:52px;background:#1b2540;border:0;border-radius:10px;text-align:left;padding:0 14px;font-size:22px}
+.rooster td button{background:none;border:0;min-height:40px;font:700 15px "Courier Prime",monospace;color:#2a2318;text-align:left;padding:0}
+.rooster tr.x td:first-child button{text-decoration:line-through;color:#8a7a5a}
+.rooster input{width:100%;min-height:36px!important;font-size:14px!important;padding:4px 6px!important}
+.title{text-align:center;padding:10px 0}
+.title .big{font:400 clamp(44px,9vw,72px)/0.95 VT323,monospace;color:var(--hi);text-shadow:3px 3px 0 #7a2b22}
+.title .sub{color:var(--verb);font-size:22px;margin:8px 0 18px}
+.title .stamp{display:inline-block;border:3px solid #c8463a;color:#e0685c;padding:2px 12px;transform:rotate(-4deg);font-size:26px;margin-bottom:16px}
+.seg{display:inline-flex;flex-wrap:wrap;border:2px solid #8a7a5a;border-radius:3px;overflow:hidden;vertical-align:middle}.seg button{border:0;background:#fffaf0;min-height:40px;min-width:44px;padding:4px 10px;font:700 14px "Courier Prime",monospace;color:#2a2318;text-align:left}.seg button+button{border-left:2px solid #8a7a5a}.seg button.on{background:#2a2318;color:#f2e8cf}
+.chk{display:grid;gap:4px;margin:6px 0}.chk label{display:flex;gap:10px;align-items:flex-start;background:#fffaf0;border:1px solid #d6cba8;border-radius:3px;padding:8px 10px;min-height:44px;cursor:pointer}.chk input{width:20px;height:20px;flex:none;margin-top:2px}
+.sheet select{font:15px "Courier Prime",monospace;min-height:40px;padding:4px 6px;border:2px solid #8a7a5a;background:#fffaf0;color:#2a2318;border-radius:3px;max-width:100%}
+.chip{text-align:left}.chip .lt{display:inline-grid;place-items:center;width:28px;height:28px;background:#f2dc5a;border:1px solid #8a7a2a;margin-right:4px;flex:none}
+.stamp2{display:inline-block;border:3px solid #c8463a;color:#c8463a;padding:2px 12px;transform:rotate(-3deg);font:700 18px "Courier Prime",monospace;margin-bottom:6px}
+#dlg{display:grid;gap:2px;margin-top:4px}#dlg button{background:none;border:0;text-align:left;color:var(--verb);font-size:22px;min-height:42px;padding:2px 6px}#dlg button:hover,#dlg button:focus-visible{color:var(--hi)}
+@media(max-width:600px){.slots{grid-template-columns:repeat(3,minmax(0,1fr))!important}.sheet{font-size:15px}}
+</style>
+<div id="modal" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"><button class="xb" id="mx">Sluiten ✕</button><div id="mb"></div></div></div>
+
+<script>
+/* Geluid: eigen soundtrack in AdLib-stijl (FM-synthese), sfeerklank en effecten, volledig opgewekt in de browser */
+window.SND=(()=>{let ctx=null,master,music,sfxG,amb,rev,on=true,cur=null,want=null,step=0,next=0,timer=null,humNodes=null,noiseBuf=null;
+ try{on=localStorage.getItem('hoogtij-geluid')!=='uit'}catch(e){}
+ const mf=m=>440*Math.pow(2,(m-69)/12);
+ function init(){if(ctx)return true;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;ctx=new AC();
+  master=ctx.createGain();master.gain.value=on?1:0;master.connect(ctx.destination);
+  rev=ctx.createConvolver();const L=ctx.sampleRate*2,ir=ctx.createBuffer(2,L,ctx.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<L;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/L,3)}rev.buffer=ir;const wet=ctx.createGain();wet.gain.value=.22;rev.connect(wet).connect(master);
+  music=ctx.createGain();music.gain.value=0;music.connect(master);music.connect(rev);
+  sfxG=ctx.createGain();sfxG.gain.value=.55;sfxG.connect(master);sfxG.connect(rev);
+  amb=ctx.createGain();amb.gain.value=0;amb.connect(master);
+  noiseBuf=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);const nd=noiseBuf.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+  document.addEventListener('visibilitychange',()=>{if(!ctx)return;document.hidden?ctx.suspend():ctx.resume()});return true}
+ function fm(t,m,dur,o,dest){const f=mf(m),c=ctx.createOscillator(),md=ctx.createOscillator(),mg=ctx.createGain(),g=ctx.createGain();
+  c.type=o.wave||'sine';md.frequency.value=f*(o.ratio||1);mg.gain.setValueAtTime(f*(o.index||1),t);mg.gain.exponentialRampToValueAtTime(f*(o.index||1)*.15+1,t+Math.max(.05,dur));md.connect(mg).connect(c.frequency);c.frequency.value=f*(o.detune||1);c.connect(g);
+  let out=g;if(o.lp){const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=o.lp;g.connect(lp);out=lp}out.connect(dest||music);
+  const a=o.att||.005,pk=o.gain||.1,sus=o.sus==null?.3:o.sus;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+a);g.gain.setTargetAtTime(pk*sus,t+a,(o.dec||.3)/3);g.gain.setTargetAtTime(0,t+dur,(o.rel||.2)/3);
+  c.start(t);md.start(t);const st=t+dur+(o.rel||.2)*3;c.stop(st);md.stop(st)}
+ function noise(t,dur,o,dest){const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=noiseBuf;f.type=o.type||'highpass';f.frequency.value=o.f||7000;s.connect(f).connect(g).connect(dest||music);g.gain.setValueAtTime(o.gain||.04,t);g.gain.exponentialRampToValueAtTime(.0005,t+dur);s.start(t,Math.random()*.5);s.stop(t+dur+.02)}
+ function kick(t,gain=.22,dest){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.setValueAtTime(120,t);o.frequency.exponentialRampToValueAtTime(42,t+.12);g.gain.setValueAtTime(gain,t);g.gain.exponentialRampToValueAtTime(.001,t+.22);o.connect(g).connect(dest||music);o.start(t);o.stop(t+.25)}
+ const EP={ratio:1,index:1.1,dec:.6,sus:.22,gain:.055,rel:.4},BASS={ratio:1,index:.9,dec:.4,sus:.55,gain:.2,lp:650,rel:.08},VIB={ratio:4,index:1.3,dec:.9,sus:.08,gain:.07,rel:.6},PAD={ratio:1,index:.45,att:.9,dec:1,sus:.85,gain:.045,rel:1.2,detune:1.003},BOX={ratio:3.5,index:1.6,dec:.7,sus:.05,gain:.06,rel:.8},ARP={ratio:2,index:.7,dec:.15,sus:.2,gain:.05,lp:1800,wave:'square'};
+ /* thema: noir-jazz in d klein */
+ const TB=[[38,41,45,48],[50,48,45,41],[43,46,50,53],[55,53,50,46],[46,50,53,45],[45,49,52,55],[50,45,41,40],[45,43,41,37]];
+ const TC=[[53,57,60,64],[53,57,60,64],[58,62,65,69],[58,62,65,69],[57,62,65],[55,61,65],[53,57,60,64],[55,61,65]];
+ const TM=[[[2,69,3],[5,67,1],[6,65,2]],[[0,64,4],[5,62,1],[6,64,2]],[[2,70,3],[5,69,1],[6,67,2]],[[0,65,6]],[[2,69,2],[4,65,2],[6,62,2]],[[0,61,4],[4,64,2],[6,67,2]],[[0,65,3],[3,64,1],[4,62,4]],[[0,61,6],[6,57,2]]];
+ const SB=[38,34,31,33],SC=[[50,53,57],[50,53,58],[50,55,58],[49,52,57]],SM=[[[0,74,2],[3,77,2],[5,76,3]],[[2,69,5]],[[0,74,2],[3,79,2],[5,77,3]],[[2,73,6]]];
+ const RA=[[40,47,52,55,59,55,52,47],[36,43,48,52,55,52,48,43],[33,40,45,48,52,48,45,40],[35,42,47,51,54,51,47,42]];
+ const AC=[[52,55,59],[52,55,59],[48,52,55],[50,54,57]],AM=[[[0,64,3],[3,67,3],[6,71,6]],[[0,69,3],[3,67,3],[6,64,6]],[[0,67,3],[3,64,3],[6,60,6]],[[0,66,3],[3,69,3],[6,74,8]]];
+ const TR={
+  thema:{len:128,sd:.31,sw:.16,vol:.5,play(i,t,sd){const loop=i>>6,s=i&63,bar=s>>3,b=s&7;
+   if(!(b&1))fm(t,TB[bar][b>>1],sd*1.7,BASS);
+   if(b===2||b===6||(b===3&&bar%2))TC[bar].forEach(n=>fm(t,n,sd*(b===3?.8:1.6),EP));
+   if(loop===1)TM[bar].forEach(([p,n,l])=>{if(p===b)fm(t,n,sd*l,VIB)});
+   if(!(b&1))noise(t,.09,{gain:.02});if(b===3||b===7)noise(t,.05,{gain:.012});if(b===4)noise(t,.18,{gain:.018,f:3000})}},
+  spanning:{len:32,sd:.42,sw:0,play(i,t,sd){const bar=i>>3,b=i&7;
+   if(b===0)SC[bar].forEach(n=>fm(t,n,sd*7.6,PAD));
+   if(b===0||b===3)fm(t,SB[bar],sd*1.2,Object.assign({},BASS,{gain:.16,lp:300}));
+   if(b===0||b===4)kick(t,.06);
+   SM[bar].forEach(([p,n,l])=>{if(p===b)fm(t,n,sd*l,BOX)})}},
+  actie:{len:128,sd:.135,sw:0,vol:.6,play(i,t,sd){const loop=i>>6,s=i&63,bar=s>>4,b=s&15,R=[40,40,36,38][bar];
+   if(!(b&1))fm(t,R-12+(b%4===2?12:0),sd*1.5,Object.assign({},BASS,{gain:.17,lp:520}));
+   if(b===0||b===7||b===10)kick(t,.13);if(b===4||b===12)noise(t,.11,{gain:.028,f:2200});if(!(b&1))noise(t,.03,{gain:.009});
+   if(b===6||b===14)AC[bar].forEach(n=>fm(t,n,sd*1.2,Object.assign({},EP,{gain:.04})));
+   if(loop===1)AM[bar].forEach(([p,n,l])=>{if(p===b)fm(t,n,sd*l,Object.assign({},VIB,{gain:.055}))})}},
+  server:{len:32,sd:.17,sw:0,play(i,t,sd){const bar=i>>3,b=i&7;
+   fm(t,RA[bar][b]+12,sd*.9,ARP);if(b===0)fm(t,RA[bar][0]-12,sd*7.5,Object.assign({},PAD,{gain:.05}));if(b===0||b===4)kick(t,.1);if(b===2||b===6)noise(t,.04,{gain:.012})}}};
+ const MAP={cafe:'thema',kaai:'spanning',centrale:'server',staf:'thema',sluis:'spanning',pakhuis:'server',machine:'actie'};
+ function tick(){if(!cur||!ctx)return;const T=TR[cur];while(next<ctx.currentTime+.15){const d=T.sd*(T.sw?(step&1?1-T.sw:1+T.sw):1);T.play(step,next,T.sd);next+=d;step=(step+1)%T.len}}
+ function setTrack(k){if(k===want)return;want=k;if(!ctx)return;const t=ctx.currentTime;music.gain.cancelScheduledValues(t);music.gain.setTargetAtTime(0,t,.15);
+  setTimeout(()=>{if(want!==k)return;cur=k;step=0;next=ctx.currentTime+.05;music.gain.cancelScheduledValues(ctx.currentTime);music.gain.setTargetAtTime(.78*(TR[k].vol||1),ctx.currentTime,.4)},cur?600:50)}
+ function hum(onH){if(!ctx)return;const t=ctx.currentTime;if(onH&&!humNodes){const o=ctx.createOscillator(),o2=ctx.createOscillator(),s=ctx.createBufferSource(),f=ctx.createBiquadFilter();o.frequency.value=55;o2.frequency.value=110;s.buffer=noiseBuf;s.loop=true;f.type='bandpass';f.frequency.value=900;f.Q.value=.7;const g1=ctx.createGain(),g2=ctx.createGain();g1.gain.value=.05;g2.gain.value=.025;o.connect(g1).connect(amb);o2.connect(g1);s.connect(f).connect(g2).connect(amb);o.start();o2.start();s.start();humNodes=[o,o2,s]}
+  amb.gain.setTargetAtTime(onH?1:0,t,.4);if(!onH&&humNodes){const n=humNodes;humNodes=null;setTimeout(()=>n.forEach(x=>{try{x.stop()}catch(e){}}),1500)}}
+ const FX={
+  pak(t){fm(t,72,.08,{ratio:2,index:.8,gain:.12,dec:.1},sfxG);fm(t+.08,79,.14,{ratio:2,index:.8,gain:.12,dec:.15},sfxG)},
+  deur(t){noise(t,.28,{type:'lowpass',f:500,gain:.18},sfxG);kick(t+.02,.16,sfxG);noise(t+.05,.18,{type:'bandpass',f:1400,gain:.03},sfxG)},
+  slot(t){noise(t,.05,{type:'bandpass',f:2500,gain:.12},sfxG);noise(t+.09,.06,{type:'bandpass',f:1800,gain:.14},sfxG)},
+  ok(t){[62,65,69,74].forEach((n,i)=>fm(t+i*.09,n,.5,{ratio:4,index:1.2,gain:.1,dec:.7,sus:.1,rel:.6},sfxG))},
+  fout(t){fm(t,46,.18,{ratio:1,index:2.2,gain:.09,wave:'square',lp:900},sfxG);fm(t+.2,45,.3,{ratio:1,index:2.2,gain:.09,wave:'square',lp:900},sfxG)},
+  hoofdstuk(t){[[62,66,69],[64,67,71],[66,69,74]].forEach((c,i)=>c.forEach(n=>fm(t+i*.22,n,i===2?1.4:.2,{ratio:1,index:1.4,gain:.06,dec:.5,sus:.4,rel:.8},sfxG)));fm(t+.44,38,1.4,Object.assign({},BASS,{gain:.2}),sfxG)},
+  finale(t){[50,53,57,62,65,69,74].forEach((n,i)=>fm(t+i*.12,n,.9,{ratio:4,index:1.2,gain:.09,dec:.9,sus:.15,rel:1},sfxG));[50,57,62,65].forEach(n=>fm(t+.9,n,2.2,Object.assign({},PAD,{gain:.07,att:.05}),sfxG))},
+  tik(t){noise(t,.025,{gain:.04,f:4000},sfxG)}};
+ return{
+  start(){if(!init())return;ctx.resume&&ctx.resume();if(!timer)timer=setInterval(tick,25);if(want){const k=want;want=null;setTrack(k)}},
+  room(r){const k=MAP[r]||'actie';if(!ctx){want=k;return}setTrack(k);hum(false)},
+  sfx(n){if(!ctx||!on||!FX[n])return;FX[n](ctx.currentTime+.01)},
+  toggle(){on=!on;try{localStorage.setItem('hoogtij-geluid',on?'aan':'uit')}catch(e){}if(!ctx)init();if(ctx){ctx.resume&&ctx.resume();master.gain.setTargetAtTime(on?1:0,ctx.currentTime,.05);if(!timer)timer=setInterval(tick,25)}return on},
+  get on(){return on}}})();
+</script>
+<script>
+{
+const C=document.getElementById('scr'),X=C.getContext('2d');X.imageSmoothingEnabled=false;
+const W=320,H=144,$=s=>document.querySelector(s);
+const SP=$('#speech'),SENT=$('#sent'),MOD=$('#modal'),MB=$('#mb'),SHEET=$('#sheet');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- tekenhulp (VGA-stijl: framebuffer, dithering, licht) ---------- */
+function R(g,x,y,w,h,c){g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
+function D(g,x,y,w,h,c,st=2){g.fillStyle=c;for(let j=0;j<h;j++)for(let i=j%2;i<w;i+=st)g.fillRect(x+i,y+j,1,1)}
+function Tx(g,s,x,y,c,sz=10,al='center'){g.font=sz+'px VT323';g.fillStyle=c;g.textAlign=al;g.textBaseline='top';g.fillText(s,x,y)}
+const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16),bay=(x,y)=>BAY[((y&3)<<2)+(x&3)];
+const hx=c=>[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)];
+const sh=(c,f)=>[c[0]*f,c[1]*f,c[2]*f];
+const mx=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+const hash=(x,y)=>{let h=(x*374761393+y*668265263)|0;h=(h^(h>>>13))*1274126177|0;return((h^(h>>>16))>>>0)/4294967295};
+function dg(a,b,t,x,y,n=4){t=Math.max(0,Math.min(1,t));return mx(a,b,Math.min(n,Math.floor(t*n+bay(x,y)))/n)}
+const vg=(a,b,y0,y1,n)=>(x,y)=>dg(a,b,(y-y0)/(y1-y0),x,y,n);
+const hg=(a,b,x0,x1,n)=>(x,y)=>dg(a,b,(x-x0)/(x1-x0),x,y,n);
+const grain=(c,a=.07)=>(x,y)=>{const n=hash(x,y);return n>.85?sh(c,1+a):n<.15?sh(c,1-a):c};
+class FB{constructor(w,h){this.w=w;this.h=h;this.d=new Uint8ClampedArray(w*h*4)}
+ px(x,y,c){x|=0;y|=0;if(x<0||y<0||x>=this.w||y>=this.h)return;if(typeof c==='function')c=c(x,y);if(!c)return;const i=(y*this.w+x)<<2,d=this.d;d[i]=c[0];d[i+1]=c[1];d[i+2]=c[2];d[i+3]=c[3]==null?255:c[3]}
+ rect(x,y,w,h,c){x=Math.round(x);y=Math.round(y);for(let j=y;j<y+Math.round(h);j++)for(let i=x;i<x+Math.round(w);i++)this.px(i,j,c)}
+ poly(p,c){let y0=1e9,y1=-1e9;p.forEach(q=>{y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])});for(let y=Math.floor(y0);y<=Math.ceil(y1);y++){const yc=y+.5,xs=[];for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];if((a[1]<=yc&&b[1]>yc)||(b[1]<=yc&&a[1]>yc))xs.push(a[0]+(yc-a[1])/(b[1]-a[1])*(b[0]-a[0]))}xs.sort((m,n)=>m-n);for(let k=0;k+1<xs.length;k+=2)for(let x=Math.round(xs[k]);x<Math.round(xs[k+1]);x++)this.px(x,y,c)}}
+ line(x0,y0,x1,y1,c){x0=Math.round(x0);y0=Math.round(y0);x1=Math.round(x1);y1=Math.round(y1);const dx=Math.abs(x1-x0),dy=-Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1;let e=dx+dy;for(;;){this.px(x0,y0,c);if(x0===x1&&y0===y1)break;const e2=2*e;if(e2>=dy){e+=dy;x0+=sx}if(e2<=dx){e+=dx;y0+=sy}}}
+ seg(x0,y0,x1,y1,w,c){const n=Math.max(1,Math.ceil(Math.hypot(x1-x0,y1-y0)));for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n,y=y0+(y1-y0)*i/n;this.rect(Math.round(x-w/2),Math.round(y-w/2),w,w,c)}}
+ ell(cx,cy,rx,ry,c){for(let y=Math.floor(cy-ry);y<=cy+ry;y++)for(let x=Math.floor(cx-rx);x<=cx+rx;x++){const u=(x+.5-cx)/rx,v=(y+.5-cy)/ry;if(u*u+v*v<=1)this.px(x,y,c)}}
+ put(g){const im=new ImageData(this.d,this.w,this.h);g.putImageData(im,0,0)}}
+/* licht: kwantiseer de helderheid in stappen met Bayer-dithering, zoals op een VGA-palet */
+function lightPass(g,L){const im=g.getImageData(0,0,W,H),d=im.data,t=L.tint||[1,1,1],st=L.steps||6;
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){let l=L.amb;for(const[lx,ly,rx,ry,it]of L.lights){const u=(x-lx)/rx,v=(y-ly)/ry,q=1-(u*u+v*v);if(q>0)l+=it*q*q}
+  const vx=(x-160)/160;l*=1-.28*vx*vx-.18*Math.max(0,(y-110)/34);l=Math.max(.12,Math.min(1.5,Math.floor(l*st+bay(x,y)-.25)/st));const i=(y*W+x)<<2;
+  d[i]=Math.min(255,d[i]*l*t[0]);d[i+1]=Math.min(255,d[i+1]*l*t[1]);d[i+2]=Math.min(255,d[i+2]*l*t[2])}g.putImageData(im,0,0)}
+
+/* ---------- kamerbouwstenen ---------- */
+const BOX={bx0:48,bx1:272,by0:8,by1:92,ey:124};
+function room3(fb,o){const{bx0,bx1,by0,by1,ey}=Object.assign({},BOX,o);o=Object.assign({},BOX,o);
+ fb.poly([[0,0],[W,0],[bx1,by0],[bx0,by0]],vg(hx(o.ceil||'#2a2630'),hx(o.ceil2||'#3a3540'),0,by0));
+ fb.poly([[bx0,by0],[bx1,by0],[bx1,by1],[bx0,by1]],o.back);
+ fb.poly([[0,0],[bx0,by0],[bx0,by1],[0,ey]],o.left||o.back);
+ fb.poly([[W,0],[bx1,by0],[bx1,by1],[W,ey]],o.right||o.left||o.back);
+ fb.poly([[bx0,by1],[bx1,by1],[W,ey],[W,H],[0,H],[0,ey]],o.floor);
+ const sk=hx(o.skirt||'#1e1a16');fb.rect(bx0,by1-3,bx1-bx0,3,sk);fb.poly([[0,ey-4],[bx0,by1-3],[bx0,by1],[0,ey]],sh(sk,.8));fb.poly([[W,ey-4],[bx1,by1-3],[bx1,by1],[W,ey]],sh(sk,.8));
+ fb.line(bx0,by0,bx0,by1,sh(hx(o.edge||'#000000'),1));fb.line(bx1,by0,bx1,by1,sh(hx(o.edge||'#000000'),1))}
+/* vloerpatronen in perspectief, met verdwijnpunt (vx,vy) */
+const persp=(vx,vy)=>(x,y)=>[(x-vx)/(y-vy),1/(y-vy)];
+function tilesF(a,b,vx=160,vy=17,ku=3,kv=900){a=hx(a);b=hx(b);const P=persp(vx,vy);return(x,y)=>{const[u,v]=P(x,y);const c=((Math.floor(u*ku)+Math.floor(v*kv))&1)?a:b;const fu=(u*ku)%1,fv=(v*kv)%1;return(Math.abs(fu)<.03||fv<.04)?sh(c,.8):grain(c,.05)(x,y)}}
+function woodF(a,b,vx=160,vy=17){a=hx(a);b=hx(b);const P=persp(vx,vy);return(x,y)=>{const[u,v]=P(x,y),k=Math.floor(u*10),off=hash(k,3)*.004,seam=((v+off)*260)%1;const base=(k&1)?a:mx(a,b,.5);const n=hash(x,y);if(Math.abs((u*10)%1)<.06||seam<.05)return b;return n>.9?sh(base,1.08):n<.1?sh(base,.93):base}}
+function carpetF(a,b){a=hx(a);b=hx(b);return(x,y)=>hash(x,y)>.6?b:((x+y)&3)===0?mx(a,b,.5):a}
+function wallF(a,b,y0,y1){a=hx(a);b=hx(b);return(x,y)=>grain(dg(b,a,(y-y0)/(y1-y0),x,y,5),.04)(x,y)}
+/* zijdeur op linker (side=-1) of rechter (side=1) zijwand, tussen x1 en x2 (linkerkant gemeten) */
+function sideDoor(fb,side,x1,x2,col,o={}){const{bx0,by0,by1,ey}=Object.assign({},BOX,o);const top=x=>by0*x/bx0,bot=x=>ey-(ey-by1)*x/bx0,hgt=x=>bot(x)-(bot(x)-top(x))*(o.r||.78);
+ const X=x=>side<0?x:W-x,c=hx(col),fr=hx(o.frame||'#3a2a1c');const q=[[X(x1),hgt(x1)],[X(x2),hgt(x2)],[X(x2),bot(x2)],[X(x1),bot(x1)]];
+ fb.poly([[X(x1-2),hgt(x1)-3],[X(x2+2),hgt(x2)-3],[X(x2+2),bot(x2)],[X(x1-2),bot(x1)]],fr);
+ if(o.glass){fb.poly(q,vg(hx('#0e1a3a'),hx('#2c3c6a'),hgt(x1),bot(x1),5));for(let i=0;i<14;i++){const xx=x1+2+hash(i,x1)*(x2-x1-4),yy=bot(xx)-10-hash(x1,i)*20;fb.px(X(xx),yy,hx('#f2c75a'))}fb.poly([[X(x1),hgt(x1)+(bot(x1)-hgt(x1))*.45],[X(x2),hgt(x2)+(bot(x2)-hgt(x2))*.45],[X(x2),hgt(x2)+(bot(x2)-hgt(x2))*.45+2],[X(x1),hgt(x1)+(bot(x1)-hgt(x1))*.45+2]],hx('#9aa6b0'))}
+ else if(o.open){fb.poly(q,hx('#0d0b09'))}
+ else{fb.poly(q,hg(sh(c,side<0?.85:1.1),sh(c,side<0?1.1:.85),X(x1),X(x2),4));const xm=x1+(x2-x1)*.25;fb.line(X(xm),hgt(xm)+4,X(xm),bot(xm)-4,sh(c,.7));const xh=x1+(x2-x1)*.78;fb.rect(X(xh)-1,(hgt(xh)+bot(xh))/2,2,2,hx('#e8c870'))}
+ return q}
+function backDoor(fb,x,y,w,h,col,o={}){const c=hx(col);fb.rect(x-2,y-2,w+4,h+2,hx(o.frame||'#2e2218'));if(o.open){fb.rect(x,y,w,h,hx('#0b0a08'));fb.poly([[x,y],[x+5,y+3],[x+5,y+h],[x,y+h]],sh(c,.7));return}
+ fb.rect(x,y,w,h,hg(sh(c,1.12),sh(c,.86),x,x+w,4));fb.rect(x+3,y+4,w-6,h/2-6,sh(c,.9));fb.rect(x+3,y+h/2+2,w-6,h/2-7,sh(c,.9));fb.line(x+3,y+4,x+w-4,y+4,sh(c,1.25));fb.line(x+3,y+h/2+2,x+w-4,y+h/2+2,sh(c,1.25));fb.rect(x+w-6,y+h/2-1,3,2,hx('#e8c870'));
+ if(o.lock){fb.rect(x+w-6,y+h/2+3,3,3,hx('#b8902a'))}if(o.plate){fb.rect(x+w/2-9,y-9,18,5,hx('#b08d4a'));fb.line(x+w/2-6,y-7,x+w/2+5,y-7,hx('#5e4a24'))}}
+function box3(fb,x,y,w,h,d,top,front,side){const ox=Math.round((160-(x+w/2))*d/70);fb.poly([[x,y],[x+w,y],[x+w+ox,y-d],[x+ox,y-d]],top);fb.rect(x,y,w,h,front);
+ if(side){if(ox>0)fb.poly([[x+w,y],[x+w+ox,y-d],[x+w+ox,y+h-d],[x+w,y+h]],side);else if(ox<0)fb.poly([[x,y],[x+ox,y-d],[x+ox,y+h-d],[x,y+h]],side)}return ox}
+function shadowE(fb,cx,cy,rx,ry,f=.6){for(let y=Math.floor(cy-ry);y<=cy+ry;y++)for(let x=Math.floor(cx-rx);x<=cx+rx;x++){const u=(x-cx)/rx,v=(y-cy)/ry,q=u*u+v*v;if(q<=1&&bay(x,y)<1-q){const i=(y*fb.w+x)<<2;if(x>=0&&y>=0&&x<fb.w&&y<fb.h){fb.d[i]*=f;fb.d[i+1]*=f;fb.d[i+2]*=f}}}}
+function sky(fb,x,y,w,h,o={}){fb.rect(x,y,w,h,vg(hx('#0a1230'),hx('#2a3462'),y,y+h,6));for(let i=0;i<w*h/60;i++){const sx=x+hash(i,x)*w|0,sy=y+hash(x,i)*h*.6|0;fb.px(sx,sy,hx('#c8d0ff'))}
+ if(o.moon)fb.ell(x+o.moon,y+7,3.5,3.5,hx('#f4f0d8'));
+ let i=0;for(let bxp=x;bxp<x+w;i++){const bw=5+(hash(i,y)*8|0),bh=6+hash(y,i)*h*.42;fb.rect(bxp,y+h-bh,bw,bh,hx('#070b18'));for(let k=0;k<bw*bh/9;k++)if(hash(k,i+x)>.55)fb.px(bxp+1+(hash(i,k)*(bw-2)|0),y+h-bh+2+(hash(k+7,i)*(bh-3)|0),hx('#f2c75a'));bxp+=bw+1}
+ if(o.tower){const tx=x+o.tower;fb.rect(tx,y+h*.25,7,h*.75,hx('#070b18'));fb.rect(tx+1,y+h*.15,5,h*.1+1,hx('#070b18'));fb.rect(tx+2,y+h*.05,3,4,hx('#070b18'));fb.rect(tx+3,y,1,4,hx('#070b18'));fb.px(tx+3,y+h*.4,hx('#ff4a3a'))}
+ if(o.cath){const cx=x+o.cath;fb.poly([[cx,y+1],[cx+2,y+h*.35],[cx+4,y+h*.35],[cx+5,y+h],[cx-5,y+h],[cx-4,y+h*.35],[cx-2,y+h*.35]],hx('#0b1022'));for(let k=0;k<5;k++)fb.px(cx,y+h*.4+k*4,hx('#f2c75a'))}}
+function windowB(fb,x,y,w,h,o={}){fb.rect(x-3,y-3,w+6,h+6,hx(o.frame||'#d8d4c8'));fb.rect(x-3,y+h+1,w+6,2,hx('#9a968c'));sky(fb,x,y,w,h,o);fb.rect(x+w/2-1,y,2,h,hx(o.frame||'#d8d4c8'));
+ const bl=o.blinds||0;for(let j=0;j<bl;j+=3){fb.rect(x,y+j,w,2,hx('#c8c0a8'));fb.rect(x,y+j+2,w,1,hx('#8a8070'))}if(bl)fb.line(x+w-4,y,x+w-4,y+bl+6,hx('#6a6050'))}
+function monitor3(fb,x,y,w,h,on){fb.rect(x,y,w,h,hx('#1a1c22'));fb.rect(x+1,y+1,w-2,h-3,on?vg(hx('#2a7f96'),hx('#174a5e'),y,y+h):hx('#23272f'));if(on)for(let i=0;i<(h-5)/2;i++)fb.rect(x+3,y+3+i*2,(w-8)*(.4+hash(i,x)*.6),1,hx('#9fe8ff'));fb.px(x+w-3,y+h-2,hx(on?'#3ae06a':'#553333'));fb.rect(x+w/2-1,y+h,3,3,hx('#1a1c22'));fb.rect(x+w/2-5,y+h+3,10,2,hx('#2a2c32'))}
+function plant(fb,x,y,s=1){fb.poly([[x-7*s,y-16*s],[x+7*s,y-16*s],[x+5*s,y],[x-5*s,y]],hg(hx('#a85a34'),hx('#6a3418'),x-7*s,x+7*s));fb.rect(x-8*s,y-18*s,16*s,3,hx('#8a4428'));fb.line(x,y-18*s,x,y-36*s,hx('#4a3220'));
+ for(let i=0;i<30;i++){const a=hash(i,x)*6.28,r=4+hash(x,i)*12*s,lx=x+Math.cos(a)*r,ly=y-38*s+Math.sin(a)*r*.8;fb.ell(lx,ly,3,2,hash(i,i)>.5?hx('#3f7a3a'):hx('#2a5a2c'));fb.px(lx-1,ly-1,hx('#6aa85a'))}}
+function chairBack(fb,x,y,c='#2a2c34'){c=hx(c);fb.rect(x-6,y-14,12,12,c);fb.rect(x-5,y-13,10,2,sh(c,1.4));fb.rect(x-1,y-2,2,4,sh(c,.7))}
+function label(g,s,x,y,c='#2a2010',sz=9){Tx(g,s,x,y,c,sz)}
+
+/* ---------- personages: grotere sprites met schaduw en contour ---------- */
+const PEO={
+ me:{n:'Lies Verbist',s:'Lies',skin:'#f0c8a2',hair:'#4a2a18',bob:1,beret:'#8e1e2c',coat:1,bag:1,top:'#a8885a',legs:'#c89a7a',shoes:'#2a1a12'},
+ fien:{n:'Fien Claes',s:'Fien',skin:'#eabc98',hair:'#a8a098',bun:1,broad:1,apron:'#e8e0cc',skirt:1,top:'#2e3a52',legs:'#d0a080',shoes:'#1a1410'},
+ achiel:{n:'Achiel Mortelmans',s:'Achiel',skin:'#eaa888',hair:'#3a2a1e',short:1,stache:1,bowler:'#1c1a18',shirt:1,tie:'#7a1a1a',blazer:1,top:'#6a5236',legs:'#4a3a2a',shoes:'#1a1410'},
+ udo:{n:'Udo',skin:'#f2d4b4',hair:'#d8b878',short:1,helmet:'#4e5644',rifle:1,belt:1,top:'#5e6652',legs:'#5e6652',shoes:'#141414',boots:1},
+ dorr:{n:'Hauptmann Dorr',s:'Dorr',skin:'#e8c8aa',hair:'#b8b0a0',short:1,peaked:'#4a5242',coat:1,boots:1,top:'#26221e',legs:'#3a3e34',shoes:'#0c0c0c'},
+ staf:{n:'Staf',skin:'#e2b08a',hair:'#d8d8d0',short:1,stache:1,cap:'#2a2a30',pipe:1,turtle:1,top:'#3a4a6a',legs:'#2a2a2e',shoes:'#1a1410'}};
+const COL={me:'#ffffff',fien:'#ffd27a',achiel:'#c8e88a',udo:'#a8d0ff',dorr:'#ff8a6a',staf:'#c8b0ff',stem:'#f0c8a0',n:'#9fe3da',spk:'#ff9a8a',lamp:'#fff2a8'};
+
+const SW=28,SH=62,SC0=new Map();
+function drawSpr(fb,s,face,fr,talk){const cx=14,F=y=>y,sk=hx(s.skin),hr=hx(s.hair),tp=hx(s.top),lg=hx(s.legs),sho=hx(s.shoes),dk=[24,18,14];
+ const walk=fr>=0,blink=fr===-2,ph=walk?fr/8*Math.PI*2:0,sw=walk?Math.sin(ph):0,bw=s.broad?1:0;
+ if(face){/* zijaanzicht naar rechts */
+  if(s.rifle){fb.seg(cx-6,3,cx-3,36,2,hx('#2a2420'));fb.seg(cx-4,22,cx-2,37,3,hx('#5a3a22'))}
+  const leg=(dx,lift,c)=>{const kx=cx+dx*.5+1,ky=47-lift,fx=cx+dx,fy=59-lift;fb.seg(cx,37,kx,ky,4,c);fb.seg(kx,ky,fx,fy-2,4,s.boots?(c===lg?sh(sho,1.25):sho):c);fb.rect(fx-2,fy-2,7,3,sho);fb.rect(fx-2,fy-2,7,1,sh(sho,1.4))};
+  leg(-6*sw,walk?Math.max(0,-Math.cos(ph))*2:0,sh(lg,.75));
+  const arm=(a,c)=>{fb.seg(cx,20,cx+a*.5,28,3,c);fb.seg(cx+a*.5,28,cx+a,34,3,c);fb.rect(cx+a-1,34,3,3,sh(sk,.9))};
+  arm(-4*sw,sh(s.coat?tp:tp,.62));
+  leg(6*sw,walk?Math.max(0,Math.cos(ph))*2:0,lg);
+  if(s.coat){fb.poly([[cx-5,17],[cx+5,17],[cx+6,46],[cx-6,46]],hg(sh(tp,.7),sh(tp,1.15),cx-6,cx+6,3));fb.line(cx+3,18,cx+4,45,sh(tp,.75));fb.rect(cx-5,31,11,2,sh(tp,.65));fb.rect(cx-5,17,10,3,sh(tp,1.2));if(s.scarf){fb.rect(cx-3,15,7,3,hx(s.scarf));fb.rect(cx+1,18,2,6,sh(hx(s.scarf),.8))}}
+  else{fb.poly([[cx-5,17],[cx+5,17],[cx+5,37],[cx-5,37]],hg(sh(tp,.7),sh(tp,1.15),cx-5,cx+5,3));if(s.shirt)fb.rect(cx+2,17,3,4,hx('#ece6d8'));if(s.tie)fb.rect(cx+3,19,2,9,hx(s.tie));if(s.blazer)fb.line(cx+1,18,cx+3,27,sh(tp,.55));if(s.hood){fb.rect(cx-6,15,5,6,sh(tp,.8));fb.line(cx+3,20,cx+3,27,hx('#dddddd'))}if(s.turtle)fb.rect(cx-2,14,5,4,sh(tp,.9));fb.rect(cx-5,35,10,2,sh(lg,.9))}
+  if(s.skirt)fb.poly([[cx-5,34],[cx+5,34],[cx+7,47],[cx-7,47]],hg(sh(tp,.75),sh(tp,1.1),cx-7,cx+7,3));
+  if(s.apron){const a=hx(s.apron);fb.poly([[cx+1,21],[cx+6,21],[cx+8,46],[cx+2,46]],a);fb.line(cx+1,21,cx+1,46,sh(a,.85));fb.line(cx-4,22,cx+2,22,sh(a,.8))}
+  if(s.bag){fb.line(cx-1,18,cx-4,31,hx('#3a2216'));fb.rect(cx-8,31,7,6,hx('#6a3a22'));fb.rect(cx-8,31,7,1,hx('#8a5a32'));fb.px(cx-5,33,hx('#e8c040'))}
+  arm(4*sw,s.coat?sh(tp,1.05):tp);
+  if(!s.turtle)fb.rect(cx-1,14,3,3,sh(sk,.85));
+  fb.poly([[cx-4,4],[cx+3,3],[cx+5,6],[cx+6,9],[cx+5,10],[cx+5,13],[cx+2,15],[cx-3,15],[cx-4,11]],sk);fb.rect(cx-4,11,2,4,sh(sk,.85));
+  fb.px(cx+6,9,sk);fb.px(cx+6,10,sh(sk,.85));fb.rect(cx-1,8,2,3,sh(sk,.8));fb.px(cx,9,sh(sk,.65));
+  if(blink)fb.rect(cx+3,8,2,1,sh(sk,.7));else{fb.px(cx+3,8,dk);fb.px(cx+4,8,[240,240,240])}fb.rect(cx+2,7,3,1,sh(hr,.9));
+  fb.rect(cx+3,12,2,talk?2:1,talk?[90,30,30]:sh(sk,.7));
+  if(s.stache)fb.rect(cx+2,11,4,1,hr);
+  fb.rect(cx-5,2,10,3,hr);fb.rect(cx-5,4,4,6,hr);fb.rect(cx+3,3,2,2,hr);
+  if(s.curls){[[cx-6,1],[cx-3,0],[cx,0],[cx+3,1],[cx-7,4],[cx-6,8],[cx+5,3]].forEach(([a,b])=>fb.rect(a,b,3,3,hr));fb.px(cx-2,1,sh(hr,1.4));fb.px(cx+2,1,sh(hr,1.4))}
+  if(s.long){fb.rect(cx-6,4,4,16,hr);fb.rect(cx-5,19,3,2,sh(hr,.8))}
+  if(s.pony){fb.rect(cx-8,5,3,3,hr);fb.rect(cx-9,7,3,7,hr);fb.rect(cx-6,5,2,2,hx('#c84a4a'))}
+  if(s.bob){fb.rect(cx-6,3,5,11,hr);fb.rect(cx+1,2,5,3,hr)}
+  if(s.slick){fb.rect(cx-5,1,10,2,sh(hr,1.25));fb.line(cx-4,2,cx+3,2,sh(hr,1.5))}
+  if(s.short){fb.rect(cx-5,1,10,3,hr)}
+  fb.px(cx+4,3,sh(hr,1.3));
+  if(s.glasses){fb.rect(cx+2,7,4,1,dk);fb.rect(cx+2,9,4,1,dk);fb.px(cx+2,8,dk);fb.px(cx+5,8,dk);fb.line(cx-1,7,cx+1,7,dk)}
+  if(s.cap){const cc=hx(s.cap);fb.rect(cx-5,0,10,4,cc);fb.rect(cx-5,0,10,1,sh(cc,1.35));fb.rect(cx+3,3,5,1,sh(cc,.7))}
+  if(s.pith){const c=hx(s.pith);fb.ell(cx,3,6.5,4,c);fb.rect(cx-8,4,17,2,sh(c,.82));fb.rect(cx-6,4,13,1,sh(c,.6));fb.ell(cx-1,1,3,1.5,sh(c,1.15))}
+  if(s.turban){const c=hx(s.turban);fb.ell(cx,3,7,4.5,c);fb.rect(cx-6,4,12,3,c);fb.line(cx-6,5,cx+5,1,sh(c,.8));fb.line(cx-5,7,cx+5,3,sh(c,.8))}
+  if(s.fez){const c=hx(s.fez);fb.poly([[cx-5,5],[cx+4,5],[cx+3,-1],[cx-3,-1]],c);fb.rect(cx-5,4,9,1,sh(c,.7));fb.line(cx-1,0,cx-5,5,hx('#141414'))}
+  if(s.monocle){const gd=hx('#e8c040');fb.px(cx+2,7,gd);fb.px(cx+5,7,gd);fb.px(cx+2,9,gd);fb.px(cx+5,9,gd);fb.line(cx+4,10,cx+3,19,sh(gd,.8))}
+  if(s.bow)fb.rect(cx+2,16,3,2,hx(s.bow));
+  if(s.belt){fb.rect(cx-5,34,10,2,hx('#3a2a1c'));fb.rect(cx+2,34,3,4,hx('#e8c040'));fb.rect(cx-3,35,2,3,hx('#8a8e96'))}
+  if(s.patch)fb.rect(cx+1,20,3,2,hx('#eef6ff'));
+  if(s.lanyard){fb.line(cx+1,17,cx+3,24,hx('#2a5aa8'));fb.rect(cx+2,24,3,4,hx('#f4f4f6'))}
+  if(s.beret){const c=hx(s.beret);fb.ell(cx-1,2,7,2.6,c);fb.rect(cx-7,2,13,2,c);fb.rect(cx-6,4,12,1,sh(c,.7));fb.px(cx-2,0,sh(c,.75))}
+  if(s.bowler){const c=hx(s.bowler);fb.rect(cx-4,0,9,4,c);fb.rect(cx-3,0,7,1,sh(c,1.8));fb.rect(cx-7,4,15,1,c);fb.rect(cx-4,3,9,1,hx('#4a4440'))}
+  if(s.helmet){const c=hx(s.helmet);fb.ell(cx,3,6.5,4,c);fb.rect(cx-7,4,6,4,c);fb.rect(cx-7,7,4,1,sh(c,.7));fb.rect(cx+3,5,4,1,sh(c,.7));fb.ell(cx-1,1,3,1.2,sh(c,1.3))}
+  if(s.peaked){const c=hx(s.peaked);fb.rect(cx-5,1,10,3,c);fb.rect(cx,0,7,2,sh(c,1.15));fb.rect(cx-5,3,10,1,sh(c,.55));fb.rect(cx+3,4,5,1,hx('#121212'));fb.px(cx+4,1,hx('#d8d0b0'))}
+  if(s.bun){fb.ell(cx-6,3,2.6,2.6,hr);fb.px(cx-6,2,sh(hr,1.3))}
+  if(s.pipe){fb.rect(cx+5,12,3,1,hx('#3a2a1c'));fb.rect(cx+7,10,2,3,hx('#4a3220'))}
+  if(s.case){fb.rect(cx+1,35,9,7,hx('#4a3220'));fb.rect(cx+1,35,9,1,hx('#6a4a30'));fb.rect(cx+4,33,3,2,hx('#2a1a10'));fb.rect(cx+5,38,1,1,hx('#c8a060'))}
+ }else{/* vooraanzicht */
+  if(s.rifle){fb.seg(cx+9,2,cx+6,36,2,hx('#2a2420'));fb.seg(cx+7,24,cx+6,38,3,hx('#5a3a22'))}
+  fb.rect(cx-4,37,3,21,sh(lg,.85));fb.rect(cx+1,37,3,21,lg);fb.rect(cx-5,57,4,2,sho);fb.rect(cx+1,57,4,2,sho);fb.line(cx,40,cx,56,sh(lg,.6));
+  if(s.boots){fb.rect(cx-4,45,3,13,sh(sho,1.1));fb.rect(cx+1,45,3,13,sh(sho,1.3));fb.rect(cx-4,45,3,1,sh(sho,1.8));fb.rect(cx+1,45,3,1,sh(sho,1.8))}
+  const tw=(s.coat?13:11)+bw*2,tb=s.coat?46:37;fb.poly([[cx-tw/2,17],[cx+tw/2,17],[cx+tw/2+(s.coat?1:0),tb],[cx-tw/2-(s.coat?1:0),tb]],hg(sh(tp,1.1),sh(tp,.72),cx-7,cx+7,3));
+  if(s.skirt)fb.poly([[cx-6,34],[cx+6,34],[cx+8,48],[cx-8,48]],hg(sh(tp,1.1),sh(tp,.72),cx-8,cx+8,3));
+  if(s.apron){const a=hx(s.apron);fb.poly([[cx-4,21],[cx+4,21],[cx+6,46],[cx-6,46]],a);fb.line(cx-4,21,cx-5,17,sh(a,.8));fb.line(cx+4,21,cx+5,17,sh(a,.8));fb.rect(cx-5,33,11,1,sh(a,.82))}
+  if(s.shirt){fb.poly([[cx-2,17],[cx+2,17],[cx,22]],hx('#ece6d8'))}if(s.tie)fb.rect(cx-1,19,2,11,hx(s.tie));if(s.blazer){fb.line(cx-2,17,cx-1,27,sh(tp,.5));fb.line(cx+2,17,cx+1,27,sh(tp,.5))}
+  if(s.hood){fb.rect(cx-5,15,10,3,sh(tp,.8));fb.line(cx-2,19,cx-2,26,hx('#dddddd'));fb.line(cx+2,19,cx+2,26,hx('#dddddd'));fb.rect(cx-4,28,8,4,sh(tp,.85))}
+  if(s.coat){fb.line(cx,18,cx,45,sh(tp,.7));fb.rect(cx-6,30,13,2,sh(tp,.65));if(s.scarf)fb.rect(cx-3,15,7,4,hx(s.scarf))}
+  if(!s.coat)fb.rect(cx-5,35,11,2,sh(lg,.9));
+  fb.rect(cx-8-bw,18,3,16,sh(tp,1.05));fb.rect(cx+6+bw,18,3,16,sh(tp,.7));fb.rect(cx-8-bw,34,3,3,sk);fb.rect(cx+6+bw,34,3,3,sh(sk,.85));
+  if(s.turtle)fb.rect(cx-2,14,5,4,sh(tp,.9));else fb.rect(cx-1,14,3,3,sh(sk,.85));
+  fb.rect(cx-4,3,9,12,sk);fb.rect(cx+3,3,2,12,sh(sk,.88));fb.rect(cx-3,14,7,1,sh(sk,.85));fb.rect(cx-5,7,1,3,sh(sk,.9));fb.rect(cx+5,7,1,3,sh(sk,.75));
+  if(blink){fb.rect(cx-3,8,2,1,sh(sk,.7));fb.rect(cx+1,8,2,1,sh(sk,.7))}else{fb.px(cx-2,8,dk);fb.px(cx+2,8,dk);fb.px(cx-3,8,[235,235,235]);fb.px(cx+1,8,[235,235,235])}fb.rect(cx-3,7,2,1,sh(hr,.9));fb.rect(cx+1,7,2,1,sh(hr,.9));
+  fb.px(cx,10,sh(sk,.72));fb.rect(cx-1,12,3,talk?2:1,talk?[90,30,30]:sh(sk,.68));
+  if(s.stache)fb.rect(cx-2,11,5,1,hr);
+  fb.rect(cx-5,1,11,3,hr);fb.rect(cx-5,3,2,4,hr);fb.rect(cx+4,3,2,4,hr);
+  if(s.curls){[[cx-6,0],[cx-3,-1],[cx,-1],[cx+3,0],[cx-7,3],[cx+5,3]].forEach(([a,b])=>fb.rect(a,b+1,3,3,hr));fb.px(cx-1,1,sh(hr,1.4))}
+  if(s.long){fb.rect(cx-6,3,2,17,hr);fb.rect(cx+5,3,2,17,hr);fb.rect(cx-2,2,5,2,sh(hr,1.2))}
+  if(s.pony){fb.rect(cx+6,4,2,2,hx('#c84a4a'));fb.rect(cx+7,5,2,6,hr)}
+  if(s.bob){fb.rect(cx-6,3,2,11,hr);fb.rect(cx+5,3,2,11,hr);fb.rect(cx-4,3,6,2,hr)}
+  if(s.slick){fb.rect(cx-5,0,11,2,sh(hr,1.25));fb.line(cx-3,1,cx+3,1,sh(hr,1.5))}
+  if(s.short)fb.rect(cx-5,0,11,2,hr);
+  if(s.glasses){fb.rect(cx-4,7,4,1,dk);fb.rect(cx+1,7,4,1,dk);fb.rect(cx-4,9,4,1,dk);fb.rect(cx+1,9,4,1,dk);fb.px(cx-4,8,dk);fb.px(cx+4,8,dk);fb.px(cx,8,dk)}
+  if(s.cap){const cc=hx(s.cap);fb.rect(cx-6,-1,13,5,cc);fb.rect(cx-6,-1,13,1,sh(cc,1.35));fb.rect(cx-6,4,13,1,sh(cc,.65));if(s.capBadge)fb.rect(cx-1,0,3,2,hx('#e8c040'))}
+  if(s.pith){const c=hx(s.pith);fb.ell(cx,2,7,4,c);fb.rect(cx-8,4,17,2,sh(c,.82));fb.rect(cx-6,3,13,1,sh(c,.62));fb.ell(cx-2,0,3,1.5,sh(c,1.15))}
+  if(s.turban){const c=hx(s.turban);fb.ell(cx,2,7,4.5,c);fb.rect(cx-6,3,13,3,c);fb.line(cx-6,2,cx+6,5,sh(c,.8));fb.line(cx-5,0,cx+6,3,sh(c,.85))}
+  if(s.fez){const c=hx(s.fez);fb.poly([[cx-5,4],[cx+6,4],[cx+5,-1],[cx-4,-1]],c);fb.rect(cx-5,3,11,1,sh(c,.7));fb.line(cx,-1,cx+5,3,hx('#141414'))}
+  if(s.monocle){const gd=hx('#e8c040');fb.rect(cx+1,7,4,1,gd);fb.rect(cx+1,9,4,1,gd);fb.px(cx+1,8,gd);fb.px(cx+4,8,gd);fb.line(cx+4,10,cx+4,19,sh(gd,.8))}
+  if(s.bow){fb.rect(cx-3,16,6,2,hx(s.bow));fb.px(cx,16,sh(hx(s.bow),.7))}
+  if(s.belt){fb.rect(cx-6,35,12,2,hx('#3a2a1c'));fb.rect(cx-5,35,3,4,hx('#e8c040'));fb.rect(cx+3,35,2,4,hx('#8a8e96'))}
+  if(s.patch){fb.rect(cx+1,20,4,2,hx('#eef6ff'));fb.px(cx+2,20,hx('#2a5aa8'))}
+  if(s.lanyard){fb.line(cx-2,17,cx,25,hx('#2a5aa8'));fb.line(cx+2,17,cx,25,hx('#2a5aa8'));fb.rect(cx-1,25,3,4,hx('#f4f4f6'))}
+  if(s.beret){const c=hx(s.beret);fb.ell(cx+1,1,7.5,2.6,c);fb.rect(cx-6,1,14,2,c);fb.rect(cx-6,3,13,1,sh(c,.7));fb.px(cx+2,0,sh(c,.75))}
+  if(s.bowler){const c=hx(s.bowler);fb.rect(cx-4,0,10,4,c);fb.rect(cx-3,0,8,1,sh(c,1.8));fb.rect(cx-7,4,16,1,c);fb.rect(cx-4,3,10,1,hx('#4a4440'))}
+  if(s.helmet){const c=hx(s.helmet);fb.ell(cx,3,7,5,c);fb.rect(cx-7,5,2,3,c);fb.rect(cx+6,5,2,3,c);fb.rect(cx-6,6,13,1,sh(c,.6));fb.ell(cx-2,1,3,1.3,sh(c,1.3))}
+  if(s.peaked){const c=hx(s.peaked);fb.rect(cx-7,0,15,3,c);fb.rect(cx-6,0,13,1,sh(c,1.2));fb.rect(cx-5,3,11,2,sh(c,.55));fb.rect(cx-5,5,11,1,hx('#121212'));fb.rect(cx,1,2,1,hx('#d8d0b0'))}
+  if(s.bun){fb.rect(cx-6,0,13,3,hr);fb.ell(cx,0,3,1.5,sh(hr,1.15))}
+  if(s.pipe){fb.rect(cx+1,12,4,1,hx('#3a2a1c'));fb.rect(cx+4,10,2,3,hx('#4a3220'))}
+  if(s.bag){fb.line(cx-7,18,cx-10,31,hx('#3a2216'));fb.rect(cx-13,31,7,6,hx('#6a3a22'));fb.rect(cx-13,31,7,1,hx('#8a5a32'));fb.px(cx-10,33,hx('#e8c040'))}
+  if(s.rifle)fb.line(cx-5,17,cx+5,30,hx('#3a2a1a'));
+  if(s.case){fb.rect(cx+5,36,8,7,hx('#4a3220'));fb.rect(cx+5,36,8,1,hx('#6a4a30'));fb.rect(cx+8,34,2,2,hx('#2a1a10'))}}
+ /* contour */
+ const d=fb.d,o=new Uint8ClampedArray(d);for(let y=0;y<SH;y++)for(let x=0;x<SW;x++){const i=(y*SW+x)<<2;if(o[i+3])continue;let n=0;[[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>{const X2=x+a,Y2=y+b;if(X2>=0&&Y2>=0&&X2<SW&&Y2<SH&&o[((Y2*SW+X2)<<2)+3])n++});if(n){d[i]=18;d[i+1]=14;d[i+2]=16;d[i+3]=230}}}
+function sprite(k,face,fr,talk){const key=k+face+'_'+fr+(talk?'t':'');let c=SC0.get(key);if(c)return c;const fb=new FB(SW,SH);fb.d.fill(0);drawSpr(fb,PEO[k],face?1:0,fr,talk);c=document.createElement('canvas');c.width=SW;c.height=SH;fb.put(c.getContext('2d'));SC0.set(key,c);return c}
+function drawPerson(g,k,x,y,s,face=0,fr=-1,talk=false){const c=sprite(k,face?1:0,fr,talk),w=Math.round(SW*s),h=Math.round(SH*s);g.save();g.globalAlpha=.32;g.fillStyle='#000';g.beginPath();g.ellipse(x,y,9*s,2.6*s,0,0,7);g.fill();g.restore();
+ if(face<0){g.save();g.translate(Math.round(x),0);g.scale(-1,1);g.drawImage(c,-Math.round(w/2),Math.round(y-h+1),w,h);g.restore()}else g.drawImage(c,Math.round(x-w/2),Math.round(y-h+1),w,h)}
+/* compatibel met v1: person(g,x,y,spec,face,frame) voor foto en avatar */
+function person(g,x,y,s,face=0,fr=0){const k=Object.keys(PEO).find(k=>PEO[k]===s)||'me';drawPerson(g,k,x,y,.78,face,face?(fr?fr*2:-1):-1)}
+function avatar(key,sc=3){const c=document.createElement('canvas');c.width=24;c.height=32;const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(sprite(key,0,-1,false),-2,0);c.className='ava';c.style.width=24*sc+'px';c.style.height=32*sc+'px';return c}
+
+
+/* ---------- inventaris-iconen ---------- */
+const ICON={};
+function icon(id,f){const c=document.createElement('canvas');c.width=24;c.height=18;f(c.getContext('2d'));ICON[id]=c.toDataURL()}
+icon('logboek',g=>{R(g,4,2,16,14,'#2a3a5a');R(g,5,3,14,12,'#3a4e74');R(g,8,6,9,3,'#f2e8cf');R(g,4,2,2,14,'#1a2440')});
+icon('handtas',g=>{R(g,4,7,16,10,'#6a3a22');R(g,4,7,16,2,'#8a5a32');R(g,8,2,8,1,'#3a2216');R(g,7,3,1,4,'#3a2216');R(g,16,3,1,4,'#3a2216');R(g,11,10,2,2,'#e8c040');R(g,4,15,16,2,'#4a2814')});
+icon('idkaart',g=>{R(g,2,3,20,13,'#c8d0c0');R(g,2,3,20,3,'#5a7a5a');R(g,4,8,6,7,'#8a7a6a');R(g,12,8,8,1,'#444');R(g,12,11,7,1,'#444');R(g,12,13,5,1,'#444')});
+icon('pasfoto',g=>{R(g,6,1,12,16,'#f2ece0');R(g,7,2,10,13,'#7a746a');R(g,10,4,4,4,'#d8c4a8');R(g,9,3,6,2,'#3a2418');R(g,9,8,6,7,'#4a3a2a');R(g,8,3,2,4,'#3a2418')});
+icon('haarspeld',g=>{R(g,3,7,17,1,'#2a2a2e');R(g,3,10,15,1,'#2a2a2e');R(g,19,7,2,4,'#2a2a2e');R(g,3,7,4,1,'#6a6a72');D(g,8,10,8,1,'#4a4a50',3)});
+icon('jenever',g=>{R(g,9,3,7,13,'#b8ccc4');R(g,10,4,5,1,'#f4fbf8');R(g,10,6,5,9,'#e8f4f0');R(g,9,15,7,2,'#8aa098');D(g,11,7,3,7,'#ffffff',3)});
+icon('nachtpas',g=>{R(g,2,3,20,13,'#d8d0b4');R(g,2,3,20,3,'#6a6a62');R(g,4,8,6,7,'#5a4a3a');R(g,5,12,4,1,'#2a1a10');R(g,12,8,8,1,'#444');R(g,12,10,6,1,'#444');R(g,15,12,4,3,'#a83a3a');R(g,16,13,2,1,'#d8d0b4')});
+icon('valsepas',g=>{R(g,2,3,20,13,'#d8d0b4');R(g,2,3,20,3,'#6a6a62');R(g,4,8,6,7,'#7a746a');R(g,6,9,2,2,'#d8c4a8');R(g,5,8,4,1,'#3a2418');R(g,12,8,8,1,'#444');R(g,12,10,6,1,'#444');R(g,15,12,4,3,'#a83a3a');R(g,16,13,2,1,'#d8d0b4')});
+icon('stroop',g=>{R(g,7,5,10,12,'#5a2a10');R(g,8,6,8,10,'#7a3a14');R(g,6,3,12,3,'#d8d0b8');R(g,6,3,12,1,'#f2ece0');R(g,9,10,6,4,'#e8d8a8');R(g,10,11,4,1,'#8a5a20')});
+icon('koevoet',g=>{R(g,3,13,15,2,'#4a4e56');R(g,3,13,15,1,'#8a8e96');R(g,17,7,2,8,'#4a4e56');R(g,18,5,4,2,'#4a4e56');R(g,1,14,3,2,'#6a6e76');R(g,21,4,1,2,'#6a6e76');D(g,6,14,10,1,'#8a4a2a',3)});
+icon('koptelefoon',g=>{R(g,6,2,12,2,'#2a2a2e');R(g,4,3,2,7,'#2a2a2e');R(g,18,3,2,7,'#2a2a2e');R(g,2,9,5,6,'#1a1a1e');R(g,17,9,5,6,'#1a1a1e');R(g,3,10,3,4,'#3a3a40');R(g,18,10,3,4,'#3a3a40');R(g,9,15,10,1,'#6a3a1a');R(g,19,14,3,3,'#c8a040')});
+icon('kniptang',g=>{R(g,3,3,4,4,'#9aa0a8');R(g,7,6,4,4,'#9aa0a8');R(g,10,9,3,3,'#555');R(g,12,10,9,3,'#c83a2a');R(g,11,12,4,5,'#c83a2a');R(g,15,11,6,2,'#e85a4a')});
+icon('slinger',g=>{R(g,3,4,3,10,'#4a4e56');R(g,3,4,14,3,'#4a4e56');R(g,15,4,3,9,'#4a4e56');R(g,14,12,5,5,'#2a2a2e');R(g,15,13,3,3,'#6a6e76');R(g,2,2,5,3,'#7a4a2a');R(g,3,4,14,1,'#8a8e96')});
+icon('graan',g=>{R(g,6,4,12,13,'#b8a070');R(g,7,3,10,2,'#8a7650');R(g,9,1,6,2,'#6a5a3a');D(g,7,8,10,8,'#d8c490',3);R(g,10,9,4,3,'#6a5a3a')});
+icon('duif',g=>{R(g,5,8,11,6,'#8a8e9a');R(g,15,5,4,4,'#9aa0aa');R(g,19,7,2,1,'#e8a040');R(g,16,6,1,1,'#2a2a2a');R(g,3,9,4,3,'#6a6e7a');R(g,8,9,6,2,'#a8acb8');R(g,15,9,3,1,'#5a9a7a');R(g,8,14,1,3,'#c87050');R(g,12,14,1,3,'#c87050');R(g,10,13,2,1,'#e8d040')});
+icon('sleutel',g=>{R(g,3,6,7,7,'#b8902a');R(g,5,8,3,3,'#3a2a10');R(g,10,9,11,2,'#b8902a');R(g,17,11,2,3,'#b8902a');R(g,20,11,2,4,'#b8902a');R(g,3,6,7,1,'#e8c860')});
+icon('moersleutel',g=>{R(g,4,8,14,3,'#8a8e96');R(g,4,8,14,1,'#b8bcc4');R(g,17,5,5,9,'#8a8e96');R(g,19,8,3,3,'#141414');R(g,1,7,4,5,'#8a8e96');R(g,1,9,2,1,'#141414')});
+icon('slaghoedjes',g=>{R(g,3,5,18,11,'#4a5040');R(g,3,5,18,2,'#6a7058');for(let i=0;i<5;i++){R(g,5+i*3,8,2,6,'#c8a050');R(g,5+i*3,8,2,1,'#f2d68a')}});
+icon('plan',g=>{R(g,3,2,18,15,'#e8e2cc');R(g,3,2,18,1,'#fff8e4');R(g,6,6,12,6,'#8a8478');R(g,7,7,10,4,'#e8e2cc');R(g,8,9,9,1,'#c83a2a');R(g,8,10,9,1,'#3a5ad8');R(g,5,14,8,1,'#444')});
+icon('pakje',g=>{R(g,3,5,18,11,'#a8804a');R(g,3,5,18,2,'#c8a06a');R(g,11,5,2,11,'#e8e0c8');R(g,3,10,18,1,'#e8e0c8');R(g,14,7,5,3,'#f2ece0');R(g,15,8,3,1,'#6a6a6a')});
+const ITEMS={
+ logboek:{n:'logboek',self:()=>logbook()},
+ handtas:{n:'handtas',self:()=>tas()},
+ idkaart:{n:'identiteitskaart',kijk:'Mijn identiteitskaart. Lies Verbist, telefoniste, Antwerpen. Overdag is die genoeg. Na de avondklok niet.'},
+ pasfoto:{n:'pasfoto',kijk:()=>S.f.plak?'Mijn pasfoto. De achterkant kleeft van de stroop.':'Een pasfoto van mezelf, die over was bij de fotograaf. Ik kijk er streng op. Zoals het hoort op een pas.'},
+ haarspeld:{n:'haarspeld',kijk:'Een haarspeld van dun ijzerdraad. Die buigt alle kanten op.'},
+ jenever:{n:'glaasje jenever',kijk:'Een glaasje jenever, tot aan de rand. Voor Achiel.'},
+ nachtpas:{n:'nachtpas',kijk:'Achiels nachtpas. NACHTAUSWEIS, met de stempel van de havencommandant. En de foto van Achiel, snor en al.'},
+ stroop:{n:'pot stroop',kijk:'Een pot keukenstroop. Die kleeft aan alles, vooral aan vingers.'},
+ valsepas:{n:'valse nachtpas',kijk:'Achiels nachtpas, met mijn foto erop. Naam: Achiel Mortelmans. Daar moet ik nog iets op vinden.'},
+ koevoet:{n:'koevoet',kijk:'Een koevoet. Zwaar, roestig en overtuigend.'},
+ kniptang:{n:'kniptang',kijk:'Fiens kniptang. Knipt draad, ijzerdraad en hangsloten van slechte kwaliteit.'},
+ slinger:{n:'slinger',kijk:'Een handslinger met een vierkant gat. Daarmee draai je een brug, als je sterk genoeg bent.'},
+ graan:{n:'handvol graan',kijk:'Een handvol graan uit Fiens zak. Voor de kippen, normaal.'},
+ duif:{n:'duif',kijk:'Een postduif met een ringetje aan haar poot. Ze zit rustig in mijn handen, alsof ze dit gewoon is.'},
+ sleutel:{n:'sleutel van het luik',kijk:'Stafs sleutel van het luik naar de machinekamer. Groot, oud en zwaar, zoals Staf.'},
+ moersleutel:{n:'moersleutel',kijk:'Een moersleutel van vierentwintig. Van Staf.'},
+ slaghoedjes:{n:'slaghoedjes',kijk:'Een doosje slaghoedjes. Zonder deze dingen ontploft er niets. Hoop ik.'},
+ plan:{n:'plan van de sluis',self:()=>planView()},
+ pakje:{n:'pakje',kijk:'Een pakje in bruin papier, met Feldpost-stempels. "Gefreiter Udo Behrens". Afzender: H. Behrens, Lübeck. Er zit iets zachts in.'},
+ koptelefoon:{n:'koptelefoon',kijk:()=>S.f.kop?'Mijn koptelefoon. Het draadje zit weer vast, met een haarspeld.':'Mijn koptelefoon van het schakelbord. Het draadje aan de stekker hangt los. Zo hoor ik alleen gekraak.'}};
+
+/* ---------- toestand ---------- */
+const KEY='hoogtij-spel-v1';
+const S0=()=>({ch:1,room:'cafe',px:44,py:118,face:1,inv:['logboek','handtas'],f:{},sol:{},notes:''});
+let S=S0();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');return s&&s.room?s:null}catch(e){return null}}
+const has=i=>S.inv.includes(i);
+function give(i){if(!has(i)){SND.sfx('pak');S.inv.push(i);drawInv();save()}}
+function take(i){S.inv=S.inv.filter(x=>x!==i);drawInv();save()}
+/* use-tabel met één eigen weigering voor alle andere voorwerpen: use:useAll({sleutel:()=>...},k=>'Hint voor '+k) */
+const useAll=(m,d)=>new Proxy(m,{get:(o,k)=>k in o?o[k]:(typeof k==='string'?(typeof d==='function'?()=>d(k):d):undefined)});
+/* geen stroomverhaal in dit spel: het licht staat altijd "aan" */
+const pw=()=>true;
+const LATER='(Dat stuk van het avontuur volgt in de volgende versie.)';
+/* ---------- kamers ---------- */
+const ROOMS={
+cafe:{n:'Café Het Anker',hs:[
+  {id:'g',n:'deur naar de kaai',kijk:'De deur naar de kaai. Buiten is het donker, en na de avondklok mag niemand nog op straat.',exit:()=>{if(S.f.pas&&S.f.wc&&!S.f.terug){S.f.terug=1;save()}go('kaai')}},
+  {id:'raam',n:'raam',kijk:'Het raam, met dikke verduisteringsgordijnen. Valt er één streepje licht naar buiten, dan staat de Feldgendarmerie binnen vijf minuten aan de deur.',open:'Geen sprake van. Verduistering.',duw:'Geen sprake van. Verduistering.'},
+  {id:'kalender',n:'kalender',kijk:'Een kalender van de bakker op de hoek. Zondag 3 september 1944. Fien scheurt elke ochtend een blad af, alsof ze de oorlog zo kan wegscheuren.',pak:'Die hangt daar goed.'},
+  {id:'radio',n:'radio',kijk:'Fiens radio. Officieel staat hij op de Duitse zender. Officieel.',gebruik:()=>radio(),open:()=>radio(),duw:()=>radio(),pak:'Een radio uit de herberg meenemen, na de avondklok? Dan kan ik evengoed een vlag zwaaien.'},
+  {id:'wc',n:'koertje',kijk:()=>S.f.wc&&!S.f.terug?'De deur naar het koertje. Achiel zit er nog altijd. Ik hoor hem zingen.':'De deur naar het koertje, met het toilet en een kippenhok.',open:()=>S.f.wc&&!S.f.terug?'Daar zit Achiel. Dat laat ik liever zo.':'Ik moet niet.',loop:()=>S.f.wc&&!S.f.terug?'Daar zit Achiel. Dat laat ik liever zo.':'Ik moet niet.'},
+  {id:'toog',n:'toog',kijk:'De toog van Het Anker. Een fles jenever, een pot stroop, en de vod waarmee Fien al vier jaar hetzelfde glas droogt.',pak:'De toog laat ik staan. De fles of de pot, misschien.'},
+  {id:'fles',n:'fles jenever',kijk:'Een fles jenever. Van voor de oorlog, zegt Fien. Dat zegt ze van alles.',pak:()=>takeJenever(true),open:'Daar schenkt Fien uit, niet ik.'},
+  {id:'stroopPot',n:'pot stroop',show:()=>!S.f.stroop,kijk:'Een pot keukenstroop. Voor de pannenkoeken, als er ooit nog bloem is.',pak:()=>takeStroop(),open:'Het deksel zit vast van de stroop. Zoals altijd.'},
+  {id:'kist',n:'gereedschapskist',kijk:()=>S.f.tang?'Fiens gereedschapskist, onder de toog. Een hamer en een nijptang.':'Fiens gereedschapskist, onder de toog. Hamer, nijptang, kniptang.',pak:()=>takeTang(),open:()=>takeTang()},
+  {id:'graan',n:'zak graan',kijk:'Een zak graan, voor de kippen op het koertje. Op de bon, natuurlijk.',pak:()=>takeGraan(),open:()=>takeGraan()},
+  {id:'jas',n:'Achiels jas',kijk:()=>S.f.pas?'Achiels jas. De binnenzak is leeg. Daar zal hij straks van opkijken.':'Een bruine jas aan de kapstok. Die van Achiel. In de binnenzak zit iets stijfs: een kaart, of een pas.',pak:()=>takePas(),open:()=>takePas()},
+  {id:'tafel',n:'tafeltje',kijk:'Achiels tafeltje. Een kaarsstompje, een leeg glas, en de kring van het glas daarvoor.',pak:'Dat lege glas? Fien telt haar glazen.'}]},
+kaai:{n:'De kaai',hs:[
+  {id:'cafe',n:'Café Het Anker',kijk:'Café Het Anker. Achter het verduisteringsgordijn zitten Fien, de jenever en het verzet.',exit:['cafe']},
+  {id:'schelde',n:'de Schelde',kijk:'De Schelde. Aan de overkant, op Linkeroever, zwaait een zoeklicht over het water.',pak:'De Schelde. Ja, natuurlijk.'},
+  {id:'kraan',n:'kraan',kijk:'Een portaalkraan. Ze staat stil sinds de Duitsers de schepen weghaalden. Bovenaan zit de cabine van de kraanman.',open:()=>climbKraan(),duw:'Twintig ton ijzer. Ik duw wel, maar ze merkt het niet.'},
+  {id:'duif',n:'duif',show:()=>!S.f.duif,kijk:'Een duif op de arm van de kraan, met een ringetje aan haar poot. Een postduif. Wat doet die hier om elf uur \'s avonds?',pak:'Ze zit veel te hoog.',praat:'Roekoe? Ze kijkt me aan alsof ik gek ben.',use:useAll({graan:()=>lureDuif()},k=>'Daar komt ze niet voor naar beneden.')},
+  {id:'hek',n:'hek van de kraan',kijk:()=>S.f.hek?'Het hek rond de ladder van de kraan. Het hangslot ligt op de grond.':'Een hek rond de ladder van de kraan, met een hangslot.',open:()=>climbKraan(),loop:()=>S.f.hek?climbKraan():null,use:useAll({kniptang:()=>cutHek()},k=>'Dat hangslot krijg ik daarmee niet open.')},
+  {id:'brug',n:'draaibrug',kijk:()=>S.f.brug?'De draaibrug naar het sluiswachtershuis van Staf. Hij ligt weer dicht.':S.ch>=2?'De draaibrug naar het sluiswachtershuis van Staf staat open. Aan de kant van de kaai staat het draaiwerk, met een vierkant gat erin.':'Verderop ligt de draaibrug naar het sluiswachtershuis van Staf. \'s Nachts draaien ze hem open. Dan komt niemand erover.',
+   loop:()=>S.f.brug?go('staf'):say('De draaibrug staat open. Daar kom ik niet over.'),open:()=>S.f.brug?go('staf'):say('Het draaiwerk heeft geen hendel. Alleen een vierkant gat.'),use:useAll({slinger:()=>turnBrug()},k=>'In het draaiwerk zit een vierkant gat. Daar past iets anders in.')},
+  {id:'kolen',n:'kolenhoop',kijk:()=>S.f.koevoet?'Een hoop briketten voor het havenkantoor. Op de bon, voor de Duitsers.':'Een hoop briketten voor het havenkantoor. Ertussen steekt iets van ijzer.',pak:()=>takeKoevoet()},
+  {id:'luik',n:'kolenluik',kijk:()=>S.f.luik?'Het kolenluik. Ik heb het opengewrikt. Daaronder: de kolenkelder van het havenkantoor.':'Een kolenluik onderaan het havenkantoor, half verstopt achter lege kisten. Udo kan het van daar niet zien. Het zit vastgeroest.',
+   open:()=>luikOpen(),loop:()=>S.f.luik?luikOpen():null,trek:()=>luikOpen(),
+   use:useAll({koevoet:()=>luikWrik()},k=>k==='haarspeld'?'Een haarspeld tegen een vastgeroest luik? Dat vraagt iets zwaarders.':'Daarmee krijg ik dat luik niet los. Het zit vastgeroest.')},
+  {id:'raam',n:'ramen van de centrale',kijk:'Op de eerste verdieping zitten de ramen van de telefooncentrale. Achter het verduisteringsgordijn brandt nog een lamp.'},
+  {id:'kantoor',n:'deur van het havenkantoor',kijk:'Het havenkantoor. Op de eerste verdieping zit de telefooncentrale, met mijn schakelbord.',loop:()=>kantoorDoor(),open:()=>kantoorDoor(),use:{valsepas:()=>udoPas(),nachtpas:()=>udoGeef('nachtpas')}}]},
+centrale:{n:'Telefooncentrale',hs:[
+  {id:'trap',n:'trap naar beneden',kijk:'De deur naar de trap. Beneden is de hal, en de voordeur naar de kaai.',exit:()=>trapDown()},
+  {id:'raam',n:'raam',kijk:'Door een kier in het verduisteringsgordijn zie ik de kaai, de kraan en de deur van Het Anker.',open:()=>S.f.vast&&!S.sol[3]?say('Twee verdiepingen hoog. Geen regenpijp, geen dak. Ik ben telefoniste, geen kat.'):say('Verduistering. Dat raam blijft dicht.')},
+  {id:'klok',n:'klok',kijk:()=>S.f.heard?'De klok boven het schakelbord. Kwart over elf.':'De klok boven het schakelbord. Vijf voor elf.'},
+  {id:'bord',n:'schakelbord',kijk:'Mijn schakelbord. Overdag steek ik hier de hele dag stekkers in. \'s Nachts lopen alleen de Duitse lijnen nog.',gebruik:()=>bordUse(),open:'Achter het paneel zitten duizend draadjes. Die laat ik met rust.',use:useAll({koptelefoon:()=>bordUse()},k=>'Op het schakelbord past alleen een stekker.')},
+  {id:'lijst',n:'briefje',kijk:()=>lijstView(),pak:'Dat hangt er voor iedereen. Ik lees het wel.'},
+  {id:'kast',n:'archiefkast',kijk:'De archiefkast. Vrachtbrieven, scheepslijsten, vier jaar Duitse stempels. Er is plaats genoeg om je achter te verstoppen.',open:'Mappen, mappen, mappen.'},
+  {id:'bureau',n:'bureau',kijk:()=>S.f.kopPak?'Mijn bureau. Een vloeiblad en een boterhamdoos. Leeg, de doos.':'Mijn bureau. Daar ligt mijn koptelefoon.',open:'In de lade: potloden, een gom en een foto van Clark Gable. Niet van mij. Van Mariette.'},
+  {id:'gids',n:'telefoongids',kijk:()=>gidsView(),open:()=>gidsView(),pak:'Dat boek weegt drie kilo. Ik lees het hier wel.'},
+  {id:'kop',n:'koptelefoon',show:()=>!S.f.kopPak,kijk:'Mijn koptelefoon. Het draadje aan de stekker lijkt los te hangen.',pak:()=>takeKop()}]}};
+
+
+Object.assign(ROOMS,{
+staf:{n:'Sluiswachtershuis',hs:[
+  {id:'kaai',n:'deur naar de draaibrug',kijk:'De deur naar de draaibrug en de kaai.',exit:['kaai']},
+  {id:'sluis',n:'deur naar de sluis',kijk:'De achterdeur. Daarachter ligt de sluis.',exit:()=>stafSluis()},
+  {id:'raam',n:'raam',kijk:'Door het raam zie ik de sluis, in de mist. En pakhuis 12.'},
+  {id:'kooi',n:'duivenkorf',kijk:()=>S.sol[5]?'Bertha zit weer in haar korf. Ze eet, alsof er niets gebeurd is.':'Een rieten duivenkorf. Leeg.',open:()=>S.sol[5]?'Bertha heeft genoeg gevlogen voor vannacht.':'Leeg.'},
+  {id:'getij',n:'getijdentabel',kijk:()=>getijView(),pak:'Staf zou me vermoorden.'},
+  {id:'tel',n:'telefoon',kijk:'Een telefoon aan de muur, aan het havennet. Met een draaischijf.',gebruik:()=>stafTel(),pak:()=>stafTel()},
+  {id:'kachel',n:'kachel',kijk:'Een Leuvense stoof, met een ketel erop. Het enige warme in Antwerpen vannacht.',gebruik:'Ik warm mijn handen. Even.'},
+  {id:'foto',n:'foto',kijk:'Een foto: de sluis in 1928, met vlaggen. Op de voorgrond een jonge Staf met een snor als een bezem.'},
+  {id:'bank',n:'werkbank',kijk:()=>S.f.moer?'Stafs werkbank. Vijlen, olie, en een plek waar de moersleutel hing.':'Stafs werkbank. Aan het bord erboven hangt een moersleutel.',pak:()=>takeMoer()},
+  {id:'moer',n:'moersleutel',show:()=>!S.f.moer,kijk:'Een moersleutel van vierentwintig. Zwaar genoeg voor de bouten van een sluis.',pak:()=>takeMoer()}]},
+sluis:{n:'De sluis',hs:[
+  {id:'huis',n:'sluiswachtershuis',kijk:'Het huis van Staf.',exit:['staf']},
+  {id:'pakhuis',n:'pakhuis 12',kijk:()=>S.f.achielWeg?'Pakhuis 12. De deur staat op een kier. Achiel had haast.':'Pakhuis 12. Achiel staat voor de deur.',loop:()=>pakhuisDoor(),open:()=>pakhuisDoor()},
+  {id:'water',n:'sluiskolk',kijk:'De sluiskolk. Het water stijgt, traag en zwart. Om 04:17 is het hoogtij.',pak:'Koud. Heel koud.'},
+  {id:'poort',n:'sluisdeuren',kijk:'De buitendeuren van de sluis, naar de Schelde. Als die kapotgaan, loopt de haven leeg bij elk laagwater.'},
+  {id:'sbrug',n:'sluisbrug',kijk:()=>S.ch>=3?'De draaibrug over de sluis. Daarop staat Dorr, met zijn ontsteker voor zijn voeten.':'De draaibrug over de sluis. Hij draait om een as aan de kant van het draaiwerk.'},
+  {id:'kabel',n:'zwarte kabel',show:()=>S.ch>=3,kijk:'Een zwarte kabel, van Dorrs ontsteker langs de leuning van de brug naar de buitendeur. Strak gespannen.',pak:'Die loopt over de brug, recht onder Dorrs laarzen. Daar kom ik niet bij.',use:useAll({kniptang:'Die kabel loopt over de brug, recht onder Dorrs laarzen. Daar kom ik niet bij.'},k=>'Daar kom ik niet bij.')},
+  {id:'werk',n:'draaiwerk',kijk:'Het draaiwerk van de sluisbrug: een gietijzeren paal met een tandwiel en een vierkant gat. Hier draait Staf de brug open en dicht.',gebruik:'Met mijn handen krijg ik dat niet rond.',open:'Met mijn handen krijg ik dat niet rond.',use:useAll({slinger:()=>turnSluisbrug()},k=>'In het draaiwerk past alleen een slinger.')},
+  {id:'luik',n:'luik',kijk:()=>S.ch>=3?(S.f.udoWeg?'Het luik naar de machinekamer. De ketting is weg: Dorr is er zelf door naar beneden geweest.':'Het luik naar de machinekamer. Udo staat ernaast.'):'Het luik naar de machinekamer. Er hangt een nieuwe ketting op, met een Duits hangslot.',open:()=>luikMK(),loop:()=>S.f.luikMK?luikMK():null,use:useAll({sleutel:()=>luikMK(),kniptang:()=>say(S.ch>=3?'De ketting is al weg.':'Een ketting van een duim dik. Daar bijt zelfs een kniptang haar tanden op stuk.')},k=>'Daarmee krijg ik dat luik niet open.')}]},
+pakhuis:{n:'Pakhuis 12',hs:[
+  {id:'deur',n:'deur naar de sluis',kijk:'De deur naar de sluis.',exit:['sluis']},
+  {id:'zakken',n:'zakken',kijk:'Zakken koffie. Gestolen van een Antwerpse rederij, in 1940. Ze staan hier nog altijd.',pak:'Vijftig kilo koffie. Misschien na de oorlog.'},
+  {id:'kisten',n:'kisten',kijk:'Kisten met Duitse stempels. Leeg, de meeste. Ze pakken in.',open:'Leeg.'},
+  {id:'haak',n:'takel',kijk:'Een takel met een haak. Hij zwaait nog een beetje.'},
+  {id:'post',n:'postzak',kijk:()=>S.f.pakje?'Een postzak van de Feldpost. Brieven die nooit meer bezorgd zullen worden.':'Een postzak van de Feldpost. Bovenaan ligt een pakje in bruin papier.',pak:()=>takePakje(),open:()=>takePakje()},
+  {id:'kist',n:'kist met slot',kijk:()=>S.f.kistOpen?'De kist staat open. Leeg.':'Een legerkist: ZÜNDER, NICHT ÖFFNEN. Met een cijferslot van vier cijfers. Op het deksel staat iets in potlood: "Schloss: HW 4.9. früh".',open:()=>kistOpen(),pak:'Die kist weegt meer dan ik.',use:useAll({kniptang:'Een kniptang tegen een legerslot. Dat slot lacht me uit.',koevoet:'Openbreken maakt te veel lawaai.'},k=>'Dat slot heeft een code nodig.')}]},
+machine:{n:'Machinekamer',hs:[
+  {id:'ladder',n:'ladder',kijk:'De ladder naar het luik, naar de sluis.',exit:()=>machineUit()},
+  {id:'wiel',n:'tandwiel',kijk:'Het grote tandwiel van het draaiwerk van de sluisdeuren. Het staat stil tot het volgende schip. Als er nog een sluis is.',duw:'Twintig ton ijzer.'},
+  {id:'buis',n:'buizen',kijk:'Buizen voor het water van de sluis. Ze druppelen.'},
+  {id:'rooster',n:'rooster',show:()=>!S.f.rooster,kijk:'Een ijzeren rooster voor een nis in de muur. Daarachter: kisten, en kabels. Vier bouten houden het vast.',open:'Vier bouten. Met mijn handen krijg ik die niet los.',pak:'Vastgeschroefd.',trek:'Vastgeschroefd.',use:useAll({moersleutel:()=>roosterOpen(),kniptang:'Ijzer van twee vingers dik. Daar knipt geen tang door.'},k=>'Vier bouten. Daar heb ik het juiste gereedschap voor nodig.')},
+  {id:'lading',n:'springlading',show:()=>S.f.rooster,kijk:()=>S.sol[10]?'De springlading. De rode draad is door. Dorrs lampje brandt nog: de blauwe testlijn zit nog vast.':'De springlading: genoeg om de sluis op te tillen. Er komen drie draden uit: een blauwe, een bruine en een rode.',pak:'Die laat ik liggen. Heel voorzichtig.',use:useAll({kniptang:()=>cutDraad(),slaghoedjes:'Ik ga daar zeker geen slaghoedjes bij steken.'},k=>'Daar blijf ik af.')},
+  {id:'lamp',n:'lamp',kijk:'Een kale lamp in een kooi. Ze flikkert.'}]}});
+
+/* ---------- versie 2: kamers in perspectief ---------- */
+function paint(fn,txt,L){return g=>{const fb=new FB(W,H);fn(fb);fb.put(g);if(txt)txt(g);lightPass(g,L)}}
+function paintFG(fn,L){return()=>{const c=document.createElement('canvas');c.width=W;c.height=H;const fb=new FB(W,H);fn(fb);const g=c.getContext('2d');fb.put(g);lightPass(g,L);return c}}
+const boxWalk=(y1,y2,bx0=48,by1=92,ey=124,m=8)=>({y1,y2,xl:y=>y>=ey?m:bx0*(ey-y)/(ey-by1)+m,xr:y=>W-(y>=ey?m:bx0*(ey-y)/(ey-by1)+m)});
+const sc=y=>{const v=typeof V2!=='undefined'&&S&&V2[S.room];return v&&v.sc?v.sc(y):.88+(y-96)*.006};
+const RED=[1.3,.74,.74];
+function Lx(on,off){return{get amb(){return pw()?on.amb:off.amb},get lights(){return pw()?on.lights:off.lights},get tint(){return pw()?on.tint:RED},steps:5}}
+
+/* bouwstenen voor 1944: baksteen, lambrisering, behang, kasseien */
+const colCache=new Map(),cc=c=>{let v=colCache.get(c);if(!v){v=hx(c);colCache.set(c,v)}return v};
+const brickF=(a,b,m)=>(x,y)=>{const row=y>>2,off=(row&1)*4,bx=(x+off)>>3;if((y&3)===3||((x+off)&7)===7)return cc(m);const n=hash(bx,row);return n>.78?sh(cc(a),1.08):n<.25?cc(b):cc(a)};
+const woodPanel=(a,w=14)=>(x,y)=>{const c=cc(a),p=((x%w)+w)%w;return p<1?sh(c,.55):(p<2?sh(c,1.25):grain(c,.07)(x,y))};
+const paperF=(a,b)=>(x,y)=>{const c=(((x>>2)+(y>>3))&3)===0?cc(b):cc(a);return grain(c,.05)(x,y)};
+/* wand met lambrisering: bovenaan up, onderaan low; side 0 = achterwand, -1 = links, 1 = rechts */
+function wainscot(up,low,fr=.62,side=0,B=BOX){return(x,y)=>{const xx=side>0?W-x:x;let top,bot;if(side===0){top=B.by0;bot=B.by1}else{top=B.by0*xx/B.bx0;bot=B.ey-(B.ey-B.by1)*xx/B.bx0}const f=(y-top)/(bot-top);if(Math.abs(f-fr)<.018)return cc('#2a160a');return f>fr?low(x,y):up(x,y)}}
+const cobbleF=()=>{const P=persp(160,40);return(x,y)=>{const[u,v]=P(x,y);const row=Math.floor(v*520),k=Math.floor(u*9+(row&1)*.5);const fu=((u*9+(row&1)*.5)%1+1)%1,fv=(v*520)%1;
+ const n=hash(k,row),base=n>.66?cc('#5a5450'):n>.33?cc('#4a4644'):cc('#3e3a3a');if(fu<.08||fv<.12)return cc('#1e1c1e');return grain(base,.08)(x,y)}};
+
+/* -- Café Het Anker -- */
+function bottles(fb,x0,x1,y){for(let x=x0;x<x1;){const w=3+(hash(x,y)*3|0),h=7+(hash(y,x)*5|0),c=['#2a4a2a','#4a2a18','#c8c0a8','#5a2a2a','#2a3a4a','#8a7a3a'][hash(x+1,y)*6|0];fb.rect(x,y-h,w,h,cc(c));fb.rect(x+(w>>1),y-h-2,1,2,cc(c));fb.px(x,y-h+1,sh(cc(c),1.6));x+=w+1+(hash(x,y+3)*3|0)}}
+function toog(fb){
+ fb.poly([[172,82],[298,82],[304,88],[166,88]],vg(cc('#9a6a3a'),cc('#6a4022'),82,88,3));
+ fb.rect(166,88,138,18,(x,y)=>{const c=cc('#4a2a14'),p=(x-166)%18;return p<1?sh(c,.5):(p<2?sh(c,1.3):(y>101?sh(c,.72):grain(c,.07)(x,y)))});
+ fb.rect(166,88,138,1,cc('#2a160a'));fb.rect(166,100,138,1,cc('#c8a050'));fb.rect(166,105,138,1,cc('#1a0e06'));
+ /* fles jenever, pot stroop, glazen, bierpomp */
+ fb.rect(186,71,6,13,cc('#2a4a2a'));fb.rect(188,67,2,4,cc('#2a4a2a'));fb.rect(186,76,6,4,cc('#e8e0c0'));fb.px(187,72,cc('#6a9a6a'));
+ if(!S.f.stroop){fb.rect(203,76,10,9,cc('#5a2a10'));fb.rect(202,74,12,3,cc('#d8d0b8'));fb.rect(205,79,6,3,cc('#e8d8a8'))}
+ [[224,80],[230,80],[262,80]].forEach(([x,y])=>{fb.rect(x,y,4,5,cc('#a8bcb4'));fb.px(x+1,y+1,cc('#f0f8f4'))});
+ fb.rect(272,90,20,12,cc('#140a04'));if(!S.f.tang){fb.rect(274,95,16,7,cc('#b83a2a'));fb.rect(274,95,16,1,cc('#d85a4a'));fb.rect(280,93,4,2,cc('#2a1a10'))}else{fb.rect(274,95,16,7,cc('#8a2a1e'))}
+ fb.rect(248,70,3,13,cc('#c8a050'));fb.rect(246,68,7,3,cc('#2a1a10'));fb.rect(276,72,3,11,cc('#c8a050'));fb.rect(274,70,7,3,cc('#2a1a10'))}
+function drawCafe(fb){
+ const up=paperF('#8a6a3a','#7a5a30'),low=woodPanel('#4a2a16');
+ room3(fb,{back:wainscot(up,low,.6,0),left:wainscot(up,low,.6,-1),right:wainscot(up,low,.6,1),floor:tilesF('#7a3a26','#a87a50',160,17,4,900),skirt:'#2a1a10',ceil:'#140e0a',ceil2:'#2a1e14'});
+ for(let i=0;i<4;i++)fb.rect(48+i*58,0,6,8,cc('#2a1a10'));
+ /* raam met verduistering */
+ fb.rect(56,16,42,42,cc('#3a2414'));fb.rect(58,18,38,38,(x,y)=>((x>>1)&1)?cc('#1c2438'):cc('#141a2a'));fb.rect(76,18,2,38,cc('#0a0e18'));fb.rect(76,30,1,8,cc('#8a9ac8'));fb.rect(54,56,46,3,cc('#5a3a20'));
+ /* kalender en radio */
+ fb.rect(106,16,14,16,cc('#f2ece0'));fb.rect(106,16,14,4,cc('#a83a2a'));fb.rect(112,14,2,2,cc('#2a2a2a'));
+ fb.rect(102,48,30,2,cc('#3a2212'));fb.rect(104,50,2,4,cc('#3a2212'));fb.rect(128,50,2,4,cc('#3a2212'));
+ box3(fb,106,34,22,14,3,cc('#8a5a2a'),vg(cc('#7a4a22'),cc('#5a3214'),34,48),cc('#4a2a12'));fb.rect(108,36,10,9,(x,y)=>((x+y)&1)?cc('#c8a870'):cc('#9a7a4a'));fb.ell(123,40,2.5,2.5,cc('#e8d8a0'));fb.rect(121,45,2,2,cc('#2a1a0a'));fb.rect(125,45,2,2,cc('#2a1a0a'));
+ /* deur naar het koertje */
+ backDoor(fb,136,44,22,48,'#5a3a22',{frame:'#2a1a10'});fb.rect(140,36,14,6,cc('#e8e0c8'));
+ /* spiegel en rekken achter de toog */
+ fb.rect(174,22,92,42,cc('#3a2212'));fb.rect(178,25,84,36,vg(cc('#3a4450'),cc('#1a2026'),25,61,5));fb.line(186,58,206,28,cc('#4a5662'));fb.line(194,58,212,30,cc('#46525e'));
+ [36,48,60].forEach(y=>{fb.rect(176,y,88,2,cc('#5a3418'));bottles(fb,180,260,y)});
+ fb.rect(190,8,68,11,cc('#1e120a'));fb.rect(191,9,66,9,cc('#5a1e14'));
+ /* hanglamp */
+ fb.line(150,0,150,8,cc('#141414'));fb.poly([[143,8],[157,8],[161,13],[139,13]],cc('#3a5a3a'));fb.rect(144,13,12,1,cc('#f2d68a'));
+ /* zijdeur naar de kaai */
+ sideDoor(fb,-1,8,32,'#4a2a14',{frame:'#2a1a0c'});
+ /* kapstok met Achiels jas */
+ fb.rect(65,44,3,60,cc('#3a2212'));fb.line(58,104,66,99,cc('#3a2212'));fb.line(75,104,67,99,cc('#3a2212'));fb.rect(62,42,9,3,cc('#5a3418'));
+ fb.poly([[59,48],[73,48],[77,84],[56,84]],hg(cc('#7a5a36'),cc('#54402a'),56,77,3));fb.rect(62,48,8,4,cc('#5a4228'));fb.line(66,52,66,82,cc('#4a3620'));fb.rect(60,66,5,2,cc('#4a3620'));
+ /* tafeltje van Achiel */
+ shadowE(fb,103,108,12,2,.55);fb.rect(102,96,3,11,cc('#2a160a'));fb.ell(103,107,6,1.5,cc('#2a160a'));fb.ell(103,95,14,3.5,cc('#6a4224'));fb.ell(103,94,13,2.5,cc('#7a4e2a'));
+ fb.rect(97,89,3,6,cc('#e8e0c8'));fb.rect(107,89,4,6,cc('#a8bcb4'));fb.px(108,90,cc('#f0f8f4'));
+ chairBack(fb,86,104,'#4a2c18');
+ toog(fb);
+ /* zak en kist naast de toog */
+ fb.poly([[296,94],[310,94],[312,108],[294,108]],cc('#a8946a'));fb.rect(298,92,10,3,cc('#8a7650'))}
+
+/* -- De kaai -- */
+function drawKaai(fb){
+ fb.rect(0,0,W,64,vg(cc('#050818'),cc('#1e2c4c'),0,64,6));
+ for(let i=0;i<70;i++){const x=hash(i,3)*W|0,y=hash(7,i)*52|0;if(hash(i,i)>.4)fb.px(x,y,cc(hash(i,9)>.7?'#f0f0ff':'#8a96c8'))}
+ fb.ell(212,15,5,5,cc('#ece6c8'));fb.ell(214,14,4,4,cc('#d8d2b4'));fb.px(210,13,cc('#c8c2a4'));
+ /* Linkeroever */
+ for(let x=0;x<W;x++){const h=3+(hash(x>>3,1)*5|0)+((x>>4)%7===3?6:0);fb.rect(x,62-h,1,h,cc('#0a0d18'))}
+ /* Schelde */
+ fb.rect(0,62,W,24,(x,y)=>{const b=dg(cc('#0c1626'),cc('#1c2c3e'),(y-62)/24,x,y,4);return(hash(x>>3,y)>.9&&(y&1))?sh(b,1.6):b});
+ /* draaibrug, opengedraaid, en het sluiswachtershuis */
+ fb.rect(214,56,14,7,cc('#0c0e16'));fb.poly([[212,56],[221,51],[230,56]],cc('#0c0e16'));
+ if(S.f.brug){fb.poly([[202,88],[222,88],[226,63],[216,63]],cc('#2a2c36'));fb.line(202,88,216,63,cc('#5a5e6c'));fb.line(222,88,226,63,cc('#5a5e6c'));for(let i=0;i<6;i++){const t=i/6;fb.line(202+14*t,88-25*t,222+4*t,88-25*t,cc('#3e424e'))}}
+ else{fb.rect(206,70,5,16,cc('#3a3c46'));fb.rect(198,67,36,2,cc('#4a4e5c'));fb.rect(198,74,36,2,cc('#3a3e4a'));for(let i=0;i<6;i++)fb.line(198+i*6,69,204+i*6,74,cc('#4a4e5c'));fb.px(232,66,cc('#c83a2a'))}
+ /* kaaimuur en kasseien */
+ fb.rect(0,86,W,4,cc('#4a4846'));fb.rect(0,86,W,1,cc('#6a6864'));[[96,84],[186,84]].forEach(([x,y])=>{fb.rect(x,y,5,4,cc('#1a1a1c'));fb.rect(x-1,y,7,1,cc('#2a2a2e'))});
+ fb.rect(0,90,W,54,cobbleF());
+ const rail=(x0,x1)=>{for(let y=90;y<144;y++){const t=(y-90)/54,x=x0+(x1-x0)*t;fb.px(x,y,cc('#8a8a8e'));fb.px(x+1,y,cc('#2a2a2e'))}};rail(128,92);rail(196,232);
+ /* portaalkraan */
+ const iron=cc('#16181e'),ir2=cc('#2a2e38');
+ fb.seg(124,98,134,34,3,iron);fb.seg(144,98,134,34,3,iron);fb.seg(178,98,188,34,3,iron);fb.seg(198,98,188,34,3,iron);
+ for(let i=0;i<5;i++){fb.line(128+i*1.5,90-i*12,140-i*1.5,86-i*12,ir2);fb.line(182+i*1.5,90-i*12,194-i*1.5,86-i*12,ir2)}
+ fb.rect(122,30,78,6,iron);fb.rect(122,30,78,1,ir2);for(let x=124;x<198;x+=6)fb.line(x,31,x+3,35,ir2);
+ fb.rect(148,14,26,16,cc('#262a32'));fb.rect(148,14,26,2,cc('#3a3e48'));fb.rect(152,18,8,6,cc('#0e1220'));fb.rect(163,18,8,6,cc('#0e1220'));fb.rect(174,18,3,10,iron);
+ fb.seg(150,16,76,2,2,iron);fb.seg(156,22,80,5,1,ir2);for(let i=0;i<10;i++){const t=i/10;fb.line(150-74*t,16-14*t,156-76*t,22-17*t,ir2)}
+ fb.line(84,4,84,44,cc('#3a3e46'));fb.rect(82,44,5,3,iron);fb.px(85,47,iron);fb.px(86,48,iron);
+ fb.rect(118,96,32,3,cc('#2a2c32'));fb.rect(174,96,30,3,cc('#2a2c32'));
+ /* ladder en hek */
+ fb.rect(110,34,1,64,cc('#3a3e48'));fb.rect(115,34,1,64,cc('#3a3e48'));for(let y=36;y<96;y+=4)fb.rect(110,y,6,1,cc('#2e323c'));fb.rect(110,33,38,1,cc('#3a3e48'));
+ fb.rect(104,84,1,15,cc('#4a4e58'));fb.rect(121,84,1,15,cc('#4a4e58'));
+ if(!S.f.hek){fb.rect(105,85,16,13,(x,y)=>((x+y)%3===0)?cc('#5a5e68'):null);fb.rect(105,85,16,1,cc('#6a6e78'));fb.rect(116,90,4,4,cc('#c8a040'));fb.px(117,89,cc('#8a8e96'));fb.px(118,89,cc('#8a8e96'))}
+ else{fb.poly([[105,85],[98,88],[98,101],[105,98]],(x,y)=>((x+y)%3===0)?cc('#5a5e68'):null);fb.rect(110,103,4,2,cc('#c8a040'))}
+ /* kolenhoop */
+ fb.poly([[196,106],[204,94],[214,91],[224,95],[230,106]],(x,y)=>hash(x>>1,y>>1)>.7?cc('#2a2a2e'):cc('#121214'));
+ if(!S.f.koevoet){fb.seg(207,100,218,86,2,cc('#7a7e88'));fb.line(208,99,218,86,cc('#b0b4bc'));fb.rect(217,84,4,2,cc('#7a7e88'))}
+ /* café Het Anker (links) */
+ fb.rect(0,0,76,106,brickF('#6a3424','#5a2a1c','#2a1810'));fb.rect(74,0,2,106,cc('#2a1810'));
+ fb.rect(6,38,64,10,cc('#1e120a'));fb.rect(7,39,62,8,cc('#4a1a12'));
+ fb.rect(22,54,26,52,cc('#2a1a0c'));fb.rect(24,56,22,50,vg(cc('#5a3418'),cc('#3a2010'),56,106,4));fb.rect(26,60,18,18,cc('#2a1a0e'));fb.rect(42,82,2,3,cc('#c8a050'));
+ fb.rect(52,58,18,32,cc('#2a1a0c'));fb.rect(54,60,14,28,(x,y)=>((x>>1)&1)?cc('#141a2a'):cc('#0e1220'));
+ [[8,8],[30,8],[52,8]].forEach(([x,y])=>{fb.rect(x,y,16,22,cc('#2a1a0c'));fb.rect(x+2,y+2,12,18,cc('#0e1220'))});fb.rect(0,104,76,2,cc('#3a3634'));
+ /* havenkantoor (rechts) */
+ fb.rect(236,0,84,104,brickF('#7a5a44','#6a4a36','#2e2218'));fb.rect(236,0,2,104,cc('#2e2218'));fb.rect(236,48,84,3,cc('#a8a090'));
+ [[244,12],[268,12],[292,12]].forEach(([x,y])=>{fb.rect(x,y,20,30,cc('#c8c0a8'));fb.rect(x+2,y+2,16,26,(xx,yy)=>((xx>>1)&1)?cc('#161c2c'):cc('#10141f'))});fb.rect(276,26,1,12,cc('#f2d68a'));
+ fb.rect(258,52,30,52,cc('#a8a090'));fb.rect(262,54,22,50,vg(cc('#2e4a3a'),cc('#1a2e24'),54,104,4));fb.rect(272,54,2,50,cc('#142018'));fb.rect(266,78,2,3,cc('#c8a050'));fb.rect(278,78,2,3,cc('#c8a050'));
+ fb.rect(294,60,20,26,cc('#c8c0a8'));fb.rect(296,62,16,22,(x,y)=>((x>>1)&1)?cc('#161c2c'):cc('#10141f'));
+ fb.rect(236,100,84,4,cc('#6a6660'));fb.rect(254,42,38,8,cc('#1e2a22'));fb.rect(255,43,36,6,cc('#2e4234'));
+ /* kolenluik, half achter de kisten */
+ fb.rect(242,92,18,10,cc('#1a1a1e'));fb.rect(243,93,16,8,S.f.luik?cc('#050506'):(x,y)=>((x+y)%5===0)?cc('#6a3a22'):cc('#3a3a40'));if(!S.f.luik){fb.rect(243,96,16,1,cc('#5a5a62'));fb.rect(250,94,3,3,cc('#8a4a2a'))}else if(S.sol[3]){fb.rect(242,94,18,2,cc('#8a6a3a'));fb.rect(242,98,18,2,cc('#7a5a32'));fb.px(244,95,cc('#c8c8d0'));fb.px(257,99,cc('#c8c8d0'))}else{fb.poly([[243,93],[259,93],[262,86],[246,86]],cc('#3a3a40'))}
+ box3(fb,226,94,16,12,4,cc('#8a6a3a'),cc('#6a4a26'),cc('#4a3218'));fb.line(226,100,242,100,cc('#4a3218'));box3(fb,228,84,12,10,3,cc('#9a7a4a'),cc('#7a5a32'),cc('#4a3218'))}
+
+/* -- De telefooncentrale -- */
+function drawCentrale(fb){
+ const up=wallF('#8a9a78','#76866a',8,92),low=woodPanel('#3e2a18',18);
+ room3(fb,{back:wainscot(up,low,.66,0),left:wainscot(up,low,.66,-1),right:wainscot(up,low,.66,1),floor:woodF('#6a4628','#3a2412'),skirt:'#1e120a',ceil:'#121410',ceil2:'#22261e'});
+ /* raam */
+ fb.rect(58,16,40,36,cc('#c8c0a8'));fb.rect(60,18,36,32,(x,y)=>((x>>1)&1)?cc('#1c2438'):cc('#141a2a'));fb.rect(77,18,1,32,cc('#0a0e18'));fb.rect(77,26,1,10,cc('#6a7aa8'));
+
+ /* klok */
+ fb.ell(160,13,6,6,cc('#2a1a0c'));fb.ell(160,13,5,5,cc('#f2ece0'));fb.px(160,8,cc('#2a2a2a'));fb.px(160,18,cc('#2a2a2a'));fb.px(155,13,cc('#2a2a2a'));fb.px(165,13,cc('#2a2a2a'));
+ /* schakelbord */
+ fb.rect(108,20,104,72,cc('#3a2414'));fb.rect(108,20,104,2,cc('#5a3a20'));fb.rect(112,24,96,40,cc('#1a1614'));
+ for(let r=0;r<4;r++)for(let c=0;c<8;c++){const x=118+c*11,y=27+r*9;fb.rect(x-1,y,5,2,cc('#a88a40'));fb.ell(x+1,y+5,1.6,1.6,cc('#8a8070'));fb.px(x+1,y+5,cc('#0a0a0a'))}
+ fb.rect(108,64,104,8,cc('#6a4426'));fb.rect(108,64,104,1,cc('#8a5a32'));for(let c=0;c<8;c++){fb.rect(117+c*11,66,4,3,cc('#141414'));fb.rect(118+c*11,65,2,1,cc('#c8a050'))}
+ [[1,0],[3,2],[6,1]].forEach(([a,r])=>{const x0=119+a*11,x1=118+((a+3)%8)*11,y1=32+r*9;for(let i=0;i<=20;i++){const t=i/20,x=x0+(x1-x0)*t,y=66+(y1-66)*t+Math.sin(t*Math.PI)*7;fb.px(x,y,cc('#7a2a1a'))}});
+ fb.rect(108,72,104,20,cc('#4a2c16'));[[112,74],[162,74]].forEach(([x,y])=>{fb.rect(x,y,46,16,cc('#3a2210'));fb.rect(x+2,y+2,42,12,cc('#4e3018'))});
+ fb.rect(148,21,24,3,cc('#c8a050'));
+ /* stoel van de telefoniste */
+ shadowE(fb,160,112,10,2,.55);fb.ell(160,100,9,3,cc('#5a3a20'));fb.rect(159,101,2,10,cc('#2a1a0c'));fb.line(160,108,152,112,cc('#2a1a0c'));fb.line(160,108,168,112,cc('#2a1a0c'));
+ /* briefje */
+ fb.rect(216,30,18,22,cc('#f2ece0'));fb.px(224,31,cc('#c83a2a'));for(let i=0;i<6;i++)fb.rect(218,35+i*3,8+(hash(i,4)*6|0),1,cc('#3a4a8a'));
+ /* archiefkast */
+ fb.rect(238,24,30,68,vg(cc('#6a7466'),cc('#4a5446'),24,92,4));fb.line(238,24,238,91,cc('#2a302a'));for(let i=0;i<4;i++){fb.rect(240,27+i*16,26,14,cc('#5a6456'));fb.rect(249,32+i*16,8,2,cc('#c8c0a8'))}
+ /* bureau tegen de achterwand: lamp, koptelefoon, telefoongids */
+ box3(fb,54,70,50,6,5,cc('#7a5030'),cc('#5a3a20'),cc('#3a2412'));fb.rect(56,76,4,16,cc('#3a2412'));fb.rect(98,76,4,16,cc('#3a2412'));fb.rect(60,76,38,8,cc('#4a2e18'));fb.rect(76,79,6,1,cc('#c8a050'));
+ fb.rect(56,67,10,3,cc('#1a1a1a'));fb.rect(60,58,2,9,cc('#1a1a1a'));fb.poly([[54,53],[66,53],[68,59],[52,59]],cc('#2a6a3a'));fb.rect(55,59,10,1,cc('#f2d68a'));
+ fb.rect(84,63,15,6,cc('#c8a838'));fb.rect(84,63,15,1,cc('#f2d868'));fb.rect(84,68,15,1,cc('#8a7020'));fb.rect(87,65,8,1,cc('#4a3a10'));
+ if(!S.f.kopPak){fb.rect(69,63,10,2,cc('#2a2a2e'));fb.rect(67,65,4,3,cc('#1a1a1e'));fb.rect(77,65,4,3,cc('#1a1a1e'));fb.line(73,68,86,69,cc('#6a3a1a'))}
+ sideDoor(fb,-1,6,28,'#5a3a20',{frame:'#2a1a0c'})}
+
+const CAFE_L={amb:.52,lights:[[150,26,150,90,.42],[100,92,30,20,.45],[232,58,60,40,.22]],tint:[1.14,.98,.8],steps:6};
+const KAAI_L={amb:.62,lights:[[212,15,50,40,.25]],tint:[.82,.92,1.18],steps:6};
+const CENT_L={amb:.5,lights:[[60,62,60,40,.6],[160,40,100,60,.22]],tint:[1.08,1.02,.88],steps:6};
+const V2={
+cafe:{walk:wk([[104,40,160],[108,24,164],[110,24,298],[140,6,314]]),sc:y=>.96+(y-100)*.0085,L:CAFE_L,
+ draw:()=>paint(fb=>drawCafe(fb),g=>{label(g,'HET ANKER',224,10,'#f2d68a',8);label(g,'KOER',147,37,'#2a1a10',6);label(g,'3',113,21,'#2a2010',9)},CAFE_L),
+ fgPaint:()=>paintFG(fb=>toog(fb),CAFE_L)(),
+ npcs:()=>{const l=[['fien',230,97,0,[228,112]]];if((!S.f.wc||S.f.terug)&&S.ch<2)l.push(['achiel',130,107,1,[152,114]]);if(S.f.udoCafe&&S.ch<3)l.push(['udo',172,106,0,[176,116]]);return l},
+ hs:{g:[[2,24,30,98],[34,118]],raam:[[54,16,46,28],[78,108]],kalender:[[104,14,18,20],[114,108]],radio:[[102,32,30,18],[118,108]],wc:[[134,36,26,58],[148,108]],toog:[[166,80,138,26],[230,112]],kist:[[270,88,24,16],[280,114]],graan:[[294,88,22,22],[296,116]],fles:[[183,64,12,20],[190,112]],stroopPot:[[200,72,16,14],[208,112]],jas:[[55,44,24,42],[68,112]],tafel:[[88,86,30,22],[104,112]]}},
+kaai:{walk:wk([[100,62,232],[106,52,300],[140,6,314]]),sc:y=>.8+(y-100)*.0105,L:KAAI_L,
+ draw:()=>paint(fb=>drawKaai(fb),g=>{label(g,'HET ANKER',38,40,'#f2d68a',8);label(g,'HAVENKANTOOR',273,43,'#e8e0c8',6)},KAAI_L),
+ npcs:()=>S.f.udoCafe?[]:[['udo',298,106,0,[292,114]]],
+ hs:{hek:[[100,80,22,22],[114,104]],cafe:[[20,50,30,56],[44,114]],schelde:[[78,62,42,22],[100,104]],kraan:[[120,10,78,88],[160,104]],duif:[[96,0,18,14],[112,104]],brug:[[198,50,36,26],[214,102]],kolen:[[196,86,36,20],[214,110]],luik:[[240,90,18,14],[250,110]],raam:[[240,10,74,34],[278,108]],kantoor:[[258,50,30,54],[272,108]]}},
+centrale:{walk:boxWalk(104,140),sc:y=>.92+(y-100)*.008,L:CENT_L,
+ draw:()=>paint(fb=>drawCentrale(fb),g=>{label(g,'CENTRALE',160,21,'#2a1a0c',5)},CENT_L),
+ hs:{trap:[[2,24,26,96],[30,124]],raam:[[56,14,44,36],[78,106]],gids:[[83,60,18,10],[90,106]],klok:[[152,5,16,16],[160,104]],bord:[[106,22,108,70],[160,106]],lijst:[[214,28,22,26],[226,106]],kast:[[236,22,34,72],[252,106]],bureau:[[52,50,54,44],[78,106]],kop:[[66,60,16,10],[74,106]]}}};
+
+/* -- Het sluiswachtershuis -- */
+function drawStaf(fb){
+ const up=wallF('#c8c0a6','#b0a88e',8,92),low=wallF('#6a7a8a','#5a6a7a',8,92);
+ room3(fb,{back:wainscot(up,low,.7,0),left:wainscot(up,low,.7,-1),right:wainscot(up,low,.7,1),floor:tilesF('#8a3a2a','#6a2a1e',160,17,4,900),skirt:'#2a1a12',ceil:'#1a140e',ceil2:'#2a2016'});
+ for(let i=0;i<5;i++)fb.rect(48+i*52,0,7,8,cc('#3a2414'));
+ /* raam met mist en de sluis */
+ fb.rect(58,18,38,34,cc('#e8e0cc'));fb.rect(60,20,34,30,vg(cc('#2a3446'),cc('#4a5466'),20,50,5));fb.rect(60,40,34,10,cc('#1a2230'));fb.rect(66,32,22,9,cc('#141820'));fb.rect(76,20,2,30,cc('#e8e0cc'));fb.rect(60,34,34,2,cc('#e8e0cc'));
+ fb.rect(54,18,6,36,cc('#8a2a2a'));fb.rect(94,18,6,36,cc('#8a2a2a'));
+ /* tafeltje met duivenkorf */
+ box3(fb,58,74,40,5,4,cc('#7a5030'),cc('#5a3a20'),cc('#3a2412'));fb.rect(60,79,2,13,cc('#3a2412'));fb.rect(94,79,2,13,cc('#3a2412'));
+ fb.ell(78,68,14,7,(x,y)=>((x+y)&2)?cc('#b8945a'):cc('#8a6a3a'));fb.rect(64,67,28,8,(x,y)=>((x+y)&2)?cc('#b8945a'):cc('#8a6a3a'));fb.ell(78,62,12,3,cc('#a8844a'));
+ if(S.sol[5]){fb.rect(74,58,7,4,cc('#8a8e9a'));fb.rect(80,56,3,3,cc('#9aa0aa'));fb.px(83,57,cc('#e8a040'))}
+ /* getijdentabel, telefoon, foto */
+ fb.rect(106,22,18,24,cc('#f2ece0'));fb.rect(106,22,18,3,cc('#2a4a6a'));for(let i=0;i<6;i++)fb.rect(108,28+i*3,14,1,cc('#8a8a8a'));
+ fb.rect(132,26,14,30,cc('#6a4424'));fb.rect(132,26,14,2,cc('#8a5a32'));fb.ell(136,31,2,2,cc('#c8a050'));fb.ell(142,31,2,2,cc('#c8a050'));fb.ell(139,42,4,4,cc('#1a1a1a'));fb.ell(139,42,2,2,cc('#e8e0cc'));fb.rect(146,36,3,8,cc('#1a1a1a'));fb.rect(147,34,1,3,cc('#1a1a1a'));fb.rect(136,50,6,4,cc('#3a2414'));
+ fb.rect(152,24,14,11,cc('#3a2414'));fb.rect(153,25,12,9,cc('#a8a090'));fb.rect(155,29,8,3,cc('#5a5a56'));
+ /* kachel */
+ fb.rect(184,0,4,58,cc('#1a1a1c'));fb.rect(183,40,6,2,cc('#3a3a3e'));
+ shadowE(fb,186,100,18,3,.5);fb.ell(186,94,13,4,cc('#141416'));fb.rect(175,60,22,34,hg(cc('#3a3a3e'),cc('#141416'),175,197,4));fb.ell(186,60,12,3,cc('#2a2a2e'));fb.rect(178,82,16,8,cc('#2a1a10'));fb.rect(179,84,14,5,cc('#c8501a'));
+ fb.rect(180,52,12,8,cc('#5a5e66'));fb.rect(181,52,10,1,cc('#8a8e96'));fb.rect(191,54,4,2,cc('#5a5e66'));
+ /* werkbank met gereedschapsbord */
+ fb.rect(214,30,52,32,cc('#8a6a42'));for(let i=0;i<8;i++)for(let j=0;j<5;j++)fb.px(218+i*6,34+j*6,cc('#5a4226'));
+ fb.rect(220,36,2,14,cc('#6a6e76'));fb.rect(226,36,8,2,cc('#6a6e76'));fb.rect(229,38,2,10,cc('#7a4a2a'));fb.rect(256,36,2,12,cc('#6a6e76'));
+ if(!S.f.moer){fb.rect(240,36,3,18,cc('#9a9ea6'));fb.rect(238,33,7,4,cc('#9a9ea6'));fb.rect(240,34,3,2,cc('#2a2a2a'));fb.rect(238,53,7,3,cc('#9a9ea6'))}
+ box3(fb,212,66,56,6,5,cc('#8a6a42'),cc('#5a4226'),cc('#3a2a16'));fb.rect(214,72,4,20,cc('#3a2a16'));fb.rect(262,72,4,20,cc('#3a2a16'));fb.rect(226,62,10,4,cc('#3a3e46'));fb.rect(246,63,8,3,cc('#8a2a1a'));
+ sideDoor(fb,-1,8,32,'#5a3a22',{frame:'#2a1a0c'});sideDoor(fb,1,8,32,'#5a3a22',{frame:'#2a1a0c'})}
+
+/* -- De sluis -- */
+function drawSluis(fb){
+ fb.rect(0,0,W,60,vg(cc('#0a0e1c'),cc('#2a3448'),0,60,6));
+ for(let i=0;i<30;i++){const x=hash(i,5)*W|0,y=hash(5,i)*30|0;if(hash(i,2)>.5)fb.px(x,y,cc('#8a96c8'))}
+ /* overkant en buitendeuren */
+ fb.rect(0,52,W,8,cc('#141a26'));fb.rect(120,46,80,8,cc('#1a1e2a'));
+ fb.poly([[136,50],[160,58],[160,64],[136,58]],cc('#3a3024'));fb.poly([[184,50],[160,58],[160,64],[184,58]],cc('#2e261c'));fb.line(136,50,160,58,cc('#6a5a44'));fb.line(184,50,160,58,cc('#5a4a38'));
+ fb.rect(132,46,4,14,cc('#4a4440'));fb.rect(184,46,4,14,cc('#4a4440'));
+ /* kolk: water tussen twee kaaimuren */
+ fb.poly([[136,60],[184,60],[262,96],[58,96]],(x,y)=>{const b=dg(cc('#0c1626'),cc('#1a2a3a'),(y-60)/36,x,y,4);return(hash(x>>2,y)>.9&&(y&1))?sh(b,1.6):b});
+ fb.poly([[58,96],[136,60],[132,60],[40,96]],vg(cc('#4a4844'),cc('#5a5854'),60,96,4));fb.poly([[262,96],[184,60],[188,60],[280,96]],vg(cc('#4a4844'),cc('#5a5854'),60,96,4));
+ for(let i=0;i<6;i++){const t=i/6;fb.px(58+78*t,96-36*t-1,cc('#6a6864'));fb.px(262-78*t,96-36*t-1,cc('#6a6864'))}
+ /* sluisbrug */
+ if(S.f.sbrug){fb.poly([[222,76],[230,76],[200,60],[194,60]],cc('#2a2e38'));fb.line(222,72,196,57,cc('#5a5e6c'));fb.line(230,72,200,57,cc('#4a4e5c'))}
+ else{fb.rect(104,74,126,4,cc('#2a2e38'));fb.rect(104,74,126,1,cc('#5a5e6c'));fb.rect(104,64,126,1,cc('#4a4e5c'));for(let x=106;x<228;x+=8){fb.line(x,65,x+4,73,cc('#3a3e4a'));fb.line(x+4,73,x+8,65,cc('#3a3e4a'))}}
+ fb.rect(224,76,10,18,cc('#3a3a40'));fb.ell(229,76,6,2,cc('#4a4a52'));
+ if(S.ch>=3&&!S.f.sbrug){fb.line(176,73,190,66,cc('#0a0a0a'));fb.line(190,66,108,66,cc('#0a0a0a'));fb.line(108,66,148,54,cc('#0a0a0a'));fb.rect(174,70,6,4,cc('#5a4a30'));fb.rect(176,68,2,2,cc('#2a2a2a'))}
+ /* kade met kasseien */
+ fb.rect(0,96,W,48,cobbleF());fb.rect(0,96,W,2,cc('#6a6864'));
+ [[44,92],[276,92]].forEach(([x,y])=>{fb.rect(x,y,6,5,cc('#1a1a1c'));fb.rect(x-1,y,8,1,cc('#2a2a2e'))});
+ /* luik naar de machinekamer */
+ fb.poly([[144,112],[176,112],[180,122],[140,122]],cc('#2a2a2e'));fb.poly([[146,113],[174,113],[177,121],[143,121]],S.f.luikMK?cc('#050506'):(x,y)=>((x+y)%4===0)?cc('#4a4e56'):cc('#3a3e46'));
+ if(S.ch<3){fb.line(146,116,176,118,cc('#8a8e96'));fb.rect(158,116,4,4,cc('#c8a040'))}
+ /* draaiwerk */
+ shadowE(fb,244,108,12,3,.5);fb.rect(239,82,10,26,hg(cc('#6a6e78'),cc('#2a2c34'),239,249,3));fb.ell(244,82,8,8,cc('#4a4e58'));for(let a=0;a<12;a++){const an=a*Math.PI/6;fb.rect(244+Math.cos(an)*8-1,82+Math.sin(an)*8-1,2,2,cc('#8a8e98'))}fb.ell(244,82,5,5,cc('#5a5e68'));fb.rect(242,80,4,4,cc('#0a0a0a'));fb.rect(236,106,16,3,cc('#3a3c44'));fb.rect(239,94,10,1,cc('#c8a040'))
+ /* pakhuis 12 (links) */
+ fb.rect(0,0,84,106,brickF('#6a4a34','#5a3e2a','#2a1e14'));fb.rect(82,0,2,106,cc('#2a1e14'));
+ fb.rect(14,50,40,56,cc('#2a1a0e'));fb.rect(16,52,36,54,(x,y)=>((x>>2)&1)?cc('#5a3a1e'):cc('#4a2e16'));if(S.f.achielWeg)fb.rect(48,54,4,52,cc('#0a0806'));fb.rect(16,76,36,2,cc('#2a1a0e'));
+ fb.rect(22,36,24,12,cc('#e8e0c8'));fb.rect(23,37,22,10,cc('#2a2a2a'));
+ [[8,8],[34,8],[58,8]].forEach(([x,y])=>{fb.rect(x,y,18,20,cc('#2a1a0c'));fb.rect(x+2,y+2,14,16,cc('#0e1220'))});fb.rect(0,104,84,2,cc('#3a3634'));
+ /* huis van Staf (rechts) */
+ fb.rect(260,24,60,82,brickF('#7a4a3a','#6a3e30','#2a1c16'));fb.poly([[256,24],[290,6],[320,20],[320,24]],cc('#2a2224'));
+ fb.rect(276,58,22,48,cc('#2a1a0e'));fb.rect(278,60,18,46,vg(cc('#5a3a20'),cc('#3a2412'),60,106,4));fb.rect(292,82,2,3,cc('#c8a050'));
+ fb.rect(302,40,14,16,cc('#2a1a0c'));fb.rect(304,42,10,12,cc('#3a2e1a'));fb.rect(304,48,10,1,cc('#f2c66a'))}
+
+/* -- Pakhuis 12 -- */
+function drawPakhuis(fb){
+ const B={bx0:40,bx1:280,by0:6,by1:90,ey:124};
+ room3(fb,Object.assign({back:brickF('#6a4a34','#5a3e2a','#2a1e14'),left:brickF('#5a3e2c','#4a3222','#221810'),right:brickF('#5a3e2c','#4a3222','#221810'),floor:woodF('#5a4a3a','#3a2e22',160,20),skirt:'#1e160e',ceil:'#0e0c0a',ceil2:'#1e1a16'},B));
+ for(let i=0;i<5;i++)fb.rect(40+i*60,0,6,6,cc('#2a2420'));
+ [96,224].forEach(x=>{fb.rect(x,6,6,84,hg(cc('#3a3e46'),cc('#1a1c22'),x,x+6,3));fb.rect(x-2,6,10,3,cc('#2a2e36'));fb.rect(x-2,86,10,4,cc('#2a2e36'))});
+ /* zakken koffie */
+ for(let r=0;r<3;r++)for(let c=0;c<4-r;c++){const x=46+c*12+r*6,y=82-r*9;fb.ell(x+6,y+4,7,5,cc(hash(c,r)>.5?'#a89068':'#98805a'));fb.rect(x+3,y+2,6,1,cc('#6a5638'))}
+ /* kisten */
+ [[232,64,24,26],[256,70,20,20],[236,40,20,24],[258,48,16,22]].forEach(([x,y,w,h])=>{fb.rect(x,y,w,h,cc('#7a5a32'));fb.rect(x,y,w,1,cc('#9a7a4a'));fb.line(x,y,x+w-1,y+h-1,cc('#5a3e20'));fb.rect(x+3,y+h/2-1,w-6,3,cc('#2a2a2a'))});
+ /* takel */
+ fb.rect(250,0,2,20,cc('#3a3e46'));
+ /* postzak */
+ shadowE(fb,80,108,14,2,.55);fb.poly([[70,108],[90,108],[92,94],[86,88],[74,88],[68,94]],cc('#7a7a6a'));fb.rect(74,96,12,5,cc('#e8e0c8'));fb.rect(75,98,10,1,cc('#3a3a3a'));
+ if(!S.f.pakje){fb.rect(74,84,14,8,cc('#a8804a'));fb.rect(80,84,2,8,cc('#e8e0c8'));fb.rect(74,87,14,1,cc('#e8e0c8'))}
+ /* kist met de slaghoedjes */
+ shadowE(fb,160,104,28,3,.55);
+ if(S.f.kistOpen){box3(fb,136,86,48,16,6,cc('#0e100c'),vg(cc('#5a6448'),cc('#3e4632'),86,102),cc('#2e3424'));fb.poly([[136,86],[184,86],[182,70],[138,70]],cc('#4e5640'));fb.rect(140,72,40,1,cc('#6a7458'))}
+ else{box3(fb,136,86,48,16,6,cc('#6a7458'),vg(cc('#5a6448'),cc('#3e4632'),86,102),cc('#2e3424'));fb.rect(156,90,8,6,cc('#c8a040'));fb.rect(157,91,6,2,cc('#2a2a2a'));fb.rect(138,96,16,2,cc('#e8e0c8'))}
+ sideDoor(fb,-1,6,30,'#5a3a1e',Object.assign({frame:'#2a1a0e'},B))}
+
+/* -- De machinekamer -- */
+function drawMachine(fb){
+ room3(fb,{back:(x,y)=>grain(dg(cc('#6a6a62'),cc('#4a4a44'),(y-8)/84,x,y,5),.08)(x,y),left:(x,y)=>grain(cc('#4a4a44'),.08)(x,y),right:(x,y)=>grain(cc('#4a4a44'),.08)(x,y),floor:(x,y)=>{const n=hash(x>>3,y>>2);return n>.85?cc('#2a3038'):grain(cc('#3a3a36'),.1)(x,y)},skirt:'#22221e',ceil:'#141412',ceil2:'#22221e'});
+ for(let i=0;i<8;i++){const x=60+i*28;fb.rect(x,40+((i*13)%30),1,12,cc('#5a564a'))}
+ /* buizen */
+ fb.rect(48,12,224,4,cc('#5a4a3a'));fb.rect(48,12,224,1,cc('#7a6a5a'));fb.rect(262,16,4,76,cc('#5a4a3a'));fb.rect(188,16,4,10,cc('#5a4a3a'));
+ /* tandwiel */
+ const cx=140,cy=50;fb.ell(cx,cy,30,30,cc('#2a2c30'));for(let a=0;a<24;a++){const an=a*Math.PI/12;fb.rect(cx+Math.cos(an)*31-2,cy+Math.sin(an)*31-2,4,4,cc('#3a3c42'))}
+ fb.ell(cx,cy,26,26,cc('#4a4c52'));fb.ell(cx,cy,20,20,cc('#2e3036'));for(let a=0;a<6;a++){const an=a*Math.PI/3;fb.seg(cx,cy,cx+Math.cos(an)*20,cy+Math.sin(an)*20,4,cc('#4a4c52'))}fb.ell(cx,cy,6,6,cc('#6a6c72'));fb.ell(cx,cy,2,2,cc('#1a1a1a'));
+ fb.rect(110,80,60,12,cc('#3a3a3e'));
+ /* nis met de lading */
+ fb.rect(200,40,52,52,cc('#1a1a18'));
+ [[204,70,22,22],[226,74,22,18],[208,52,18,18]].forEach(([x,y,w,h])=>{fb.rect(x,y,w,h,cc('#4e5640'));fb.rect(x,y,w,1,cc('#6a7458'));fb.rect(x,y+h/2-2,w,3,cc('#c8a040'))});
+ const dr=(c,x0,cut)=>{for(let y=42;y<76;y++){if(cut&&y>58&&y<62)continue;fb.px(x0+Math.sin(y/5)*1,y,cc(c))}fb.line(x0,42,x0,14,cc(c));};
+ dr('#3a5ad8',232,false);dr('#7a4a2a',238,false);dr('#c83a2a',244,!!S.sol[10]);
+ if(!S.f.rooster){fb.rect(198,38,56,56,(x,y)=>(((x-198)%7<2)||((y-38)%7<2))?cc('#5a5e66'):null);[[200,40],[250,40],[200,90],[250,90]].forEach(([x,y])=>fb.rect(x,y,3,3,cc('#8a8e96')))}
+ else{fb.poly([[270,92],[284,92],[276,46],[266,48]],(x,y)=>(((x)%6<2)||((y)%6<2))?cc('#5a5e66'):null)}
+ /* ladder */
+ fb.rect(44,0,16,6,cc('#050506'));fb.rect(46,0,2,108,cc('#9aa0aa'));fb.rect(56,0,2,108,cc('#9aa0aa'));for(let y=4;y<106;y+=6)fb.rect(46,y,12,1,cc('#8a8e96'));
+ /* lamp */
+ fb.line(160,0,160,6,cc('#141414'));fb.rect(156,6,8,6,(x,y)=>((x+y)&1)?cc('#3a3a3e'):cc('#f2d68a'));
+ /* plas */
+ fb.ell(196,118,22,4,cc('#2a3444'));fb.ell(196,118,18,3,cc('#344050'))}
+
+const STAF_L={amb:.5,lights:[[186,86,50,30,.55],[150,12,130,80,.28],[78,36,24,20,.15]],tint:[1.12,.98,.82],steps:6};
+const SLUIS_L={amb:.6,lights:[[300,48,30,20,.25]],tint:[.82,.92,1.18],steps:6};
+const PAK_L={amb:.42,lights:[[160,20,120,90,.45]],tint:[1.06,1,.86],steps:6};
+const MACH_L={amb:.4,lights:[[160,10,110,80,.5]],tint:[1.04,1.02,.9],steps:6};
+Object.assign(V2,{
+staf:{walk:boxWalk(104,140),sc:y=>.94+(y-100)*.008,L:STAF_L,
+ draw:()=>paint(fb=>drawStaf(fb),null,STAF_L),
+ npcs:()=>[['staf',156,104,0,[156,110]]],
+ hs:{kaai:[[2,24,30,96],[34,118]],sluis:[[288,24,30,96],[286,118]],raam:[[54,16,46,40],[78,106]],kooi:[[60,54,38,20],[78,106]],getij:[[104,20,22,28],[114,106]],tel:[[130,24,20,34],[136,106]],foto:[[150,22,18,15],[160,106]],kachel:[[172,46,28,52],[186,108]],bank:[[210,28,60,64],[238,106]],moer:[[236,30,10,28],[240,106]]}},
+sluis:{walk:wk([[100,40,286],[140,6,314]]),sc:y=>.78+(y-100)*.0105,L:SLUIS_L,
+ draw:()=>paint(fb=>drawSluis(fb),g=>{label(g,'12',34,38,'#e8e0c8',10);label(g,'PAKHUIS',34,28,'#e8e0c8',6)},SLUIS_L),
+ npcs:()=>{const l=[];if(S.ch<3&&!S.f.achielWeg)l.push(['achiel',62,106,0,[64,112]]);if(S.ch>=3&&!S.f.udoWeg)l.push(['udo',192,118,0,[200,124]]);if(S.ch>=3&&!S.f.sbrug)l.push(['dorr',168,74,0,[168,104]]);return l},
+ hs:{huis:[[274,56,26,50],[284,110]],pakhuis:[[12,48,44,58],[40,112]],water:[[86,76,60,18],[110,104]],poort:[[128,44,64,20],[160,104]],sbrug:[[100,60,74,20],[134,104]],kabel:[[100,52,86,16],[140,104]],werk:[[234,72,20,38],[240,112]],luik:[[138,110,44,14],[160,126]]}},
+pakhuis:{walk:boxWalk(104,140,40,90,124),sc:y=>.94+(y-100)*.008,L:PAK_L,
+ draw:()=>paint(fb=>drawPakhuis(fb),g=>{label(g,'ZÜNDER',146,96,'#2a2a2a',5)},PAK_L),
+ hs:{deur:[[2,20,28,96],[32,120]],zakken:[[44,58,52,34],[70,108]],kisten:[[230,36,48,56],[250,108]],haak:[[244,0,14,26],[250,106]],post:[[66,82,28,28],[80,114]],kist:[[134,66,54,40],[160,112]]}},
+machine:{walk:boxWalk(104,140),sc:y=>.94+(y-100)*.008,L:MACH_L,
+ draw:()=>paint(fb=>drawMachine(fb),null,MACH_L),
+ hs:{ladder:[[42,0,20,108],[56,112]],wiel:[[108,18,64,64],[140,106]],buis:[[262,14,14,80],[262,108]],rooster:[[196,36,60,60],[226,108]],lading:[[198,38,56,56],[226,108]],lamp:[[152,2,16,14],[160,104]]}}});
+
+function V2L(k){return V2[k]?V2[k].L:{amb:.6,lights:[],tint:[1,1,1]}}
+const ENTRY={cafe:{_:[44,118]},kaai:{cafe:[46,114],centrale:[272,110],_:[160,120]},centrale:{_:[32,124]}};
+Object.assign(ENTRY,{kaai:{cafe:[46,114],centrale:[272,110],staf:[214,104],_:[160,120]},staf:{kaai:[36,118],sluis:[284,118],_:[160,118]},sluis:{staf:[284,110],pakhuis:[40,112],machine:[160,126],_:[200,120]},pakhuis:{_:[34,120]},machine:{_:[60,116]}});
+/* getekende achtergronden: komen later (stap 5), via paintImg */
+const IMGSRC={};
+/* ---------- kamers met getekende achtergronden ----------
+   Elke kamer heeft een beeld van 320×144 (IMGSRC). De motor legt daarop wat verandert
+   (open locker, gat in de vloer, open kastje, weggenomen voorwerpen) en tekent het licht:
+   zonder stroom gaan de tl-buizen uit en kleurt de noodverlichting alles rood. */
+const IMGD={};let bgRetry=false;
+Object.entries(IMGSRC).forEach(([k,s])=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.drawImage(im,0,0,W,H);IMGD[k]=g.getImageData(0,0,W,H).data;if(S&&S.room===k)bg=null};im.src=s});
+function imgPx(k,x,y){const d=IMGD[k],i=((y|0)*W+(x|0))<<2;return[d[i],d[i+1],d[i+2]]}
+/* vul een rechthoek met een verloop tussen de kolom links en rechts ervan: zo verdwijnt een voorwerp */
+function patchH(fb,k,x0,y0,w,h){for(let y=y0;y<y0+h;y++){const a=imgPx(k,x0-1,y),b=imgPx(k,x0+w,y);for(let x=x0;x<x0+w;x++){const t=(x-x0+.5)/w;fb.px(x,y,[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t])}}}
+function copyImg(fb,k,sx,sy,w,h,dx,dy){for(let y=0;y<h;y++)for(let x=0;x<w;x++)fb.px(dx+x,dy+y,imgPx(k,sx+x,sy+y))}
+function imgLight(g,L){if(pw())return;const im=g.getImageData(0,0,W,H),d=im.data,amb=L.amb||.56,ls=L.lights||[],ty=L.tubeY||40;
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=(y*W+x)<<2;let l=amb;for(const[lx,ly,rx,ry,it]of ls){const u=(x-lx)/rx,v=(y-ly)/ry,q=1-(u*u+v*v);if(q>0)l+=it*q*q}
+  if(y<ty){const r=d[i],gg=d[i+1],b=d[i+2],mx=Math.max(r,gg,b),mn=Math.min(r,gg,b);if(mx>185&&mx-mn<70)l*=.28}
+  const vx=(x-160)/160;l*=1-.22*vx*vx;l=Math.max(.12,Math.min(1.4,Math.floor(l*6+bay(x,y)-.25)/6));
+  d[i]=Math.min(255,d[i]*l*RED[0]);d[i+1]=Math.min(255,d[i+1]*l*RED[1]);d[i+2]=Math.min(255,d[i+2]*l*RED[2])}g.putImageData(im,0,0)}
+function paintImg(k,ov,txt,L){return g=>{if(!IMGD[k]){g.fillStyle='#000';g.fillRect(0,0,W,H);bgRetry=true;return}const fb=new FB(W,H);fb.d.set(IMGD[k]);if(ov)ov(fb);fb.put(g);if(txt)txt(g);imgLight(g,L||{})}}
+/* loopgebied: punten [y, links, rechts], daartussen lineair */
+function wk(p){const f=(y,j)=>{if(y<=p[0][0])return p[0][j];for(let i=1;i<p.length;i++)if(y<=p[i][0]){const a=p[i-1],b=p[i],t=(y-a[0])/(b[0]-a[0]);return a[j]+(b[j]-a[j])*t}return p[p.length-1][j]};return{y1:p[0][0],y2:p[p.length-1][0],xl:y=>f(y,1),xr:y=>f(y,2)}}
+const twinkle=(g,t,xs,y0,h,n)=>{const k=t/300|0;for(let i=0;i<n;i++){const x=xs[i%xs.length]+4+((i*7)%16),y=y0+((i*11)%h);R(g,x,y,1,1,hash(i,k)>.5?(hash(i,1)>.3?'#3ae06a':'#f2b030'):'#0e2a14')}};
+
+Object.entries(V2).forEach(([k,v])=>{const r=ROOMS[k];r.walk=v.walk;r.draw=v.draw();r.anim=v.anim||null;r.fgPaint=v.fgPaint||null;
+ Object.entries(v.hs).forEach(([id,[rr,w]])=>{const h=r.hs.find(h=>h.id===id);if(h){h.r=rr;h.w=w}});
+ if(v.npcs)Object.defineProperty(r,'npcs',{configurable:true,get:v.npcs})});
+
+/* ---------- motor ---------- */
+const VERBS0=[['loop','Loop naar'],['geef','Geef'],['open','Open'],['duw','Duw'],['pak','Pak op'],['sluit','Sluit'],['trek','Trek'],['kijk','Kijk naar'],['praat','Praat met'],['gebruik','Gebruik']];
+const NOPE={kijk:'Niets bijzonders.',pak:'Dat neem ik niet mee.',open:'Dat gaat niet open.',gebruik:'Daar heb ik niets aan.',praat:'Daar praat ik liever niet mee.',geef:'Ik heb niemand iets te geven.',sluit:'Dat is al dicht.',duw:'Het geeft niet mee.',trek:'Er beweegt niets.',loop:null};
+let verb='loop',sel=null,hover=null,busy=false,pend=null,frame=0,walkT=0,bg=null,bgRoom='',fgC=null;
+const P={x:S.px,y:S.py,tx:null,ty:null,face:1};
+const VERBS=VERBS0;
+function room(){return ROOMS[S.room]}
+function redraw(){bg=null}
+function hsList(){const r=room();const l=r.hs.filter(h=>!h.show||h.show());(r.npcs||[]).forEach(([k,x,y,f,ww])=>{const q=sc(y);l.push({id:k,n:PEO[k].n,r:[x-11*q,y-60*q,22*q,60*q],w:ww||(f?[x-22,y]:[x,r.walk.y1+2]),npc:k,praat:()=>talk(k),kijk:()=>NKIJK[k]?NKIJK[k]():'Dat is '+PEO[k].n+'.',use:NUSE[k]||null,geef:NGEEF[k]||null})});return l}
+function hit(x,y){const l=hsList();for(let i=l.length-1;i>=0;i--){const[a,b,w,h]=l[i].r;if(x>=a&&x<a+w&&y>=b&&y<b+h)return l[i]}return null}
+function render(t){const r=room();if(!bg||bgRoom!==S.room){bg=document.createElement('canvas');bg.width=W;bg.height=H;r.draw(bg.getContext('2d'));bgRoom=bgRetry?'':S.room;bgRetry=false;fgC=r.fgPaint?r.fgPaint():null}
+ X.drawImage(bg,0,0);if(r.anim)r.anim(X,t);if(AMB[S.room])AMB[S.room](X,t);const tk=k=>!!(cur&&cur.who===k&&(t/150|0)%2===0),list=[];
+ const npc=cut.on&&cut.hideNpcs?[]:(r.npcs||[]);npc.forEach(([k,x,y,f])=>{if(!f)drawPerson(X,k,x,y,sc(y),0,idle(k,t),tk(k))});if(fgC)X.drawImage(fgC,0,0);
+ npc.forEach(([k,x,y,f])=>{if(f)list.push([y,()=>drawPerson(X,k,x,y,sc(y),-1,idle(k,t),tk(k))])});
+ if(cut.on)cut.actors.forEach(a=>list.push([a.y,()=>drawPerson(X,a.k,a.x,a.y,sc(a.y),a.face,a.tx!==null?(a.wt>>2)%8:idle(a.k,t),tk(a.k))]));
+ if(!(cut.on&&cut.hideMe))list.push([P.y,()=>drawPerson(X,'me',P.x,P.y,sc(P.y),P.face,P.tx!==null?(walkT>>2)%8:idle('me',t),tk('me'))]);list.sort((a,b)=>a[0]-b[0]).forEach(e=>e[1]());drawFade(t);drawPortraitUI(t);refreshSpots()}
+function step(t){if(P.tx!==null){const dx=P.tx-P.x,dy=P.ty-P.y,d=Math.hypot(dx,dy),v=1.25*sc(P.y);walkT++;if(Math.abs(dx)>.5)P.face=dx>0?1:-1;
+  if(d<=v){P.x=P.tx;P.y=P.ty;P.tx=null;S.px=P.x;S.py=P.y;const f=pend;pend=null;if(f)f()}else{P.x+=dx/d*v;P.y+=dy/d*v}}
+ stepActors();render(t||0);requestAnimationFrame(step)}
+function walkTo(x,y,then){const w=room().walk;const ty=Math.max(w.y1,Math.min(w.y2,y));P.tx=Math.max(w.xl(ty),Math.min(w.xr(ty),x));P.ty=ty;pend=then||null}
+function go(rm,x,y){const e=ENTRY[rm]||{},p=e[S.room]||e._||[x,y];if(S.room!==rm){SND.sfx('deur');SND.room(rm)}S.room=rm;P.x=p[0];P.y=p[1];P.tx=null;S.px=P.x;S.py=P.y;fadeAt=performance.now();redraw();save();updChap()}
+
+/* spraak */
+let Q=[],cur=null,tmr=null;
+function say(t,who='me'){return new Promise(res=>{Q.push({t,who,res});if(!cur)nextLine()})}
+function nextLine(){cur=Q.shift()||null;if(!cur){SP.hidden=true;return}SP.hidden=false;SP.style.color=COL[cur.who]||'#fff';SP.textContent=(cur.who==='spk'?'Luidspreker: ':cur.who!=='me'&&PEO[cur.who]?nm(cur.who)+': ':'')+cur.t;placeSpeech(cur.who);clearTimeout(tmr);tmr=setTimeout(endLine,Math.max(1700,cur.t.length*62))}
+const SPOS={lamp:[109,44],spk:[160,24],n:[160,30],stem:[160,30]};
+function placeSpeech(w){let x=160,y=40;const ca=cutA(w);if(ca){x=ca.x;y=ca.y-62*sc(ca.y)}else if(w==='me'){x=P.x;y=P.y-64*sc(P.y)}else if(SPOS[w]){[x,y]=SPOS[w]}else{const n=(room().npcs||[]).find(q=>q[0]===w);if(n){x=n[1];y=n[2]-62*sc(n[2])}}/* eerst de tekst zetten, dan meten: het tekstvak blijft altijd binnen de scène */const st=SP.parentNode.getBoundingClientRect(),bw=SP.offsetWidth,bh=SP.offsetHeight,px=x/W*st.width,py=y/H*st.height;SP.style.left=Math.max(bw/2+4,Math.min(st.width-bw/2-4,px))+'px';SP.style.top=Math.min(st.height-4,Math.max(bh+4,py))+'px'}
+/* korte naam voor tekst en portret: PEO.k.s, anders het eerste woord van n */
+function nm(k){return PEO[k].s||PEO[k].n.split(' ')[0]}
+function endLine(){clearTimeout(tmr);const c=cur;cur=null;if(c)c.res();nextLine()}
+function toast(t){const e=$('#toast');e.textContent=t;e.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.opacity=0,2600)}
+
+async function run(a){if(a==null)return;if(typeof a==='function')a=await a();if(typeof a==='string')await say(a)}
+async function act(h){const v=verb,it=sel;resetVerb();busy=true;
+ try{if(it){const g=v==='geef',f=g?(h.geef&&h.geef[it]):(h.use&&h.use[it]);await run(f||(g?(h.npc?'Dat wil '+nm(h.npc)+' niet.':'Daar kan ik niets aan geven.'):'Dat werkt niet samen.'));return}
+  if(h.exit&&(v==='loop'||v==='open')){if(typeof h.exit==='function')await h.exit();else go(...h.exit);return}
+  if(v==='loop'){if(h.loop)await run(h.loop);return}
+  await run(h[v]!==undefined?h[v]:NOPE[v])}finally{busy=false}}
+function resetVerb(){verb='loop';sel=null;drawVerbs();drawInv();sentence()}
+function sentence(){const vn=VERBS.find(v=>v[0]===verb)[1];SENT.textContent=(vn+(sel?' '+ITEMS[sel].n+(verb==='geef'?' aan':' met'):'')+(hover?' '+hover.n:''))||' '}
+function pt(e){const b=C.getBoundingClientRect();return[(e.clientX-b.left)/b.width*W,(e.clientY-b.top)/b.height*H]}
+C.addEventListener('mousemove',e=>{const h=cut.on?null:hit(...pt(e));C.style.cursor=cut.on?'default':h?'pointer':'crosshair';if(h!==hover){hover=h;sentence()}});
+C.addEventListener('mouseleave',()=>{hover=null;sentence()});
+C.addEventListener('click',e=>{if(cur){endLine();return}if(cut.on||busy||!MOD.hidden)return;const[x,y]=pt(e),h=hit(x,y);
+ if(h){hover=h;sentence();walkTo(h.w[0],h.w[1],()=>{const fx=h.r[0]+h.r[2]/2;if(Math.abs(fx-P.x)>2)P.face=fx>P.x?1:-1;act(h)})}else{if(sel)resetVerb();walkTo(x,y)}});
+function drawVerbs(){$('#verbs').innerHTML=VERBS.filter(v=>v[0]!=='loop').map(([k,l])=>`<button data-v="${k}" class="${k===verb?'on':''}">${l}</button>`).join('')}
+$('#verbs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;verb=verb===b.dataset.v?'loop':b.dataset.v;sel=null;drawVerbs();drawInv();sentence()});
+function drawInv(){const n=Math.max(8,S.inv.length);let h='';for(let i=0;i<n;i++){const it=S.inv[i];h+=it?`<button data-i="${it}" class="${sel===it?'on':''}" aria-label="${esc(ITEMS[it].n)}" title="${esc(ITEMS[it].n)}"><img alt="" src="${ICON[it]}"></button>`:'<button class="empty" tabindex="-1" aria-hidden="true"></button>'}$('#inv').innerHTML=h}
+$('#inv').addEventListener('click',async e=>{const b=e.target.closest('button[data-i]');if(!b||busy)return;if(cur){endLine();return}const id=b.dataset.i,it=ITEMS[id];
+ if((verb==='gebruik'||verb==='geef')&&!sel){if(verb==='gebruik'&&it.self){resetVerb();return it.self()}sel=id;hover=null;drawInv();sentence();return}
+ if(sel&&sel!==id){const f=COMBO[[sel,id].sort().join('+')];resetVerb();return run(f||'Dat werkt niet samen.')}
+ if(verb==='pak'){resetVerb();return say('Dat heb ik al.')}
+ if(verb==='praat'){resetVerb();return say('Ik praat niet tegen mijn spullen. Nog niet.')}
+ resetVerb();if(it.self)return it.self();return run(it.kijk||'Mijn '+it.n+'.')});
+$('#inv').addEventListener('mouseover',e=>{const b=e.target.closest('button[data-i]');if(b&&b.dataset.i!==sel){hover={n:ITEMS[b.dataset.i].n};sentence()}});
+
+/* modaal */
+let onClose=null,afterQ=[],lock=false;
+let openedAt=0;function modal(html,dark){openedAt=Date.now();MB.innerHTML=html;SHEET.className='sheet'+(dark?' dark':'');MOD.hidden=false;SHEET.scrollTop=0;onClose=null;return MB}
+function closeModal(){if(lock)return;MOD.hidden=true;MB.innerHTML='';const f=onClose;onClose=null;if(f)f();if(afterQ.length){const q=afterQ.splice(0);(async()=>{for(const n of q)await say(AFTER[n]);chapterCheck()})()}}
+$('#mx').onclick=closeModal;MOD.addEventListener('click',e=>{if(e.target===MOD&&Date.now()-openedAt>600)closeModal()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!MOD.hidden)closeModal()});
+
+/* doorbraken */
+const BEV={get 1(){return S.f.binnen==='luik'?'Terwijl een schip op de Schelde toeterde, wrikte je het kolenluik van het havenkantoor open met een koevoet. Via de kolenkelder kwam je binnen.':'Je gaf Achiel een jenever. Toen hij naar het koertje ging, haalde je zijn nachtpas uit zijn jas. Met stroop plakte je je eigen foto erop, en Udo liet "Achiella" binnen.'},
+ 2:'Je klemde het losse draadje van je koptelefoon vast met een haarspeld en luisterde op lijn 7, de lijn van de havencommandant. De springladingen liggen in de sluis, de slaghoedjes in pakhuis 12, en ze ontsteken bij hoogtij. Wachtwoord: Möwe.',
+ 4:'Je knipte het hangslot van het hek rond de kraanladder door met Fiens kniptang, haalde de slinger uit de cabine van de kraanman en draaide de draaibrug naar Staf dicht.',
+ 5:'Je lokte Stafs postduif Bertha van de kraan met een handvol graan en bracht haar terug. Staf vertrouwt je nu, en gaf je de sleutel van het luik naar de machinekamer.',
+ 6:'Met Stafs telefoon belde je naar pakhuis 12 (lijn 5). Met het wachtwoord Möwe stuurde je Achiel als "de Kommandantur" te voet naar de stad.',
+ 7:'Op het deksel van de kist stond "HW 4.9. früh": het vroege hoogwater van 4 september. Volgens Stafs getijdentabel is dat 04:17. Code 0417 opende de kist: slaghoedjes en Dorrs plan.',
+ 8:'Je gaf Udo zijn pakje uit de postzak van de Feldpost: een sjaal van zijn moeder. Hij ging naar huis, naar Lübeck.',
+ 9:'Je opende het luik met Stafs sleutel en draaide met zijn moersleutel de bouten van het rooster los. Daarachter lag lading A.',
+ 10:'Volgens Dorrs plan is rood de ontsteking en blauw de testlijn naar zijn lampje. Je knipte de rode draad door; zijn lampje bleef branden.',
+ 11:'De zwarte kabel naar lading B liep langs de sluisbrug. Met de slinger draaide je de brug weg, met Dorr erop. De kabel scheurde los.',
+ 3:'Dorr liet de deur bewaken: niemand mocht nog naar buiten. Je zocht het nummer van Het Anker op in de telefoongids en belde Fien. Zij lokte Udo weg met een kom soep.'};
+const AFTER={4:'De brug ligt dicht. Op naar Staf.',5:'Staf is aan mijn kant. En Bertha ook.',6:'Pakhuis 12 is onbewaakt.',7:'Hij heeft een reserve. Dan moet ik naar de machinekamer.',8:'Het luik is vrij.',9:'Lading A. Nu de juiste draad.',10:'Lading A is onschadelijk.',11:'De sluis staat er nog.',1:'Binnen. Snel naar boven, naar mijn schakelbord.',2:'Ik zit vast. Udo staat beneden aan de deur, en bij zonsopgang komt Dorr terug. Alleen raak ik hier niet buiten.',3:'Hoogtij, pakhuis 12, Möwe. Nu moet Fien weten wat ik gehoord heb.'};
+function bevHTML(n){return S.sol[n]?`<div class="bev"><b>Doorbraak ${n}</b><br>${esc(BEV[n])}</div>`:''}
+function check(n,ok,root){const fb=root.querySelector('.fb');if(!ok){SND.sfx('fout');fb.className='fb bad';fb.textContent='Dat klopt nog niet.';return}
+ SND.sfx('ok');const first=!S.sol[n];S.sol[n]=1;save();fb.className='fb';fb.innerHTML=first?bevHTML(n):'<span style="color:#2f7a4f">Klopt.</span>';updChap();if(first){toast('Doorbraak '+n+' staat in je logboek');afterQ.push(n)}}
+const checkRow=(lab='Controleer')=>`<div class="row"><button class="btn" data-ck>${lab}</button></div><div class="fb">${''}</div>`;
+/* doorbraak zonder venster (avonturenstap) */
+async function win(n){if(S.sol[n])return;S.sol[n]=1;save();SND.sfx('ok');toast('Doorbraak '+n+' staat in je logboek');updChap();await say(AFTER[n]);chapterCheck()}
+
+/* ---------- hoofdstuk 1: avondklok ---------- */
+async function tas(){if(S.f.tas)return say('Mijn identiteitskaart, een lippenstift en twee tramkaartjes. Verder niets.');
+ S.f.tas=1;save();await say('Ik zoek in mijn handtas. Een lippenstift, twee tramkaartjes...');give('idkaart');await say('...mijn identiteitskaart...');give('pasfoto');await say('...een pasfoto die over was van bij de fotograaf...');give('haarspeld');await say('...en een haarspeld. Altijd handig.')}
+async function radio(){if(S.f.radio)return say('Ik heb het al gehoord. Brussel is vrij. Nu wij nog.');S.f.radio=1;save();SND.sfx('tik');
+ await say('Ik draai heel stil aan de knop. Geruis, en dan een stem uit Londen.');await say('"...hier is Radio België. Brussel is vandaag bevrijd. De geallieerden rukken op naar het noorden..."','n');await say('Ik zet hem snel terug op de Duitse zender.');await say('Pas maar op, kind. Achiel heeft grote oren als het hem uitkomt.','fien')}
+async function takeJenever(ask){if(has('jenever'))return say('Ik heb al een glaasje voor Achiel.');if(S.f.wc)return say('Achiel heeft genoeg gehad. Voorlopig.');
+ if(ask)await say('Fien, mag ik een jenever? Voor Achiel.');await say('Voor Achiel? Gij zijt een goed mens, Lies. Ik schrijf het op zijn lat.','fien');give('jenever');await say('Een glaasje jenever, tot aan de rand.')}
+async function takeStroop(){if(S.f.stroop)return say('Die pot heb ik al.');await say('Fien, mag ik die pot stroop?');await say('Stroop? Neem maar. Pannenkoeken zonder bloem, dat lukt mij ook niet.','fien');S.f.stroop=1;give('stroop');redraw();save()}
+async function giveJenever(){if(S.f.wc)return say('Achiel is er niet.');take('jenever');await say('Hier, Achiel. Van het huis.');await say('Van het huis? Dat is in vier jaar nog niet gebeurd.','achiel');await say('Op uw gezondheid, juffrouw. En op de mijne.','achiel');await say('Pfoe. Dat was nummer vier. Ik moet eens naar het koertje.','achiel');
+ S.f.wc=1;save();const me=[P.x,P.y,P.face];cutBegin();cutRoom('cafe',{me});actor('achiel',130,107,-1);await walkA('achiel',147,98);SND.sfx('deur');removeA('achiel');await cw(400);await cs('Zijn jas laat hij aan de kapstok hangen.','me');cutEnd({room:'cafe',me})}
+async function takePas(){if(S.f.pas)return say('Achiels binnenzak is leeg. Daar heb ik voor gezorgd.');
+ if(!S.f.wc||S.f.terug)return say('Achiel staat er pal naast. Hij heeft één oog op zijn glas en één op zijn jas.');
+ S.f.pas=1;give('nachtpas');save();await say('Ik voel in de binnenzak. Een stijve kaart...');await say('Achiels nachtpas. NACHTAUSWEIS, met de stempel van de havencommandant.');await say('En met Achiels foto. Snor en al.')}
+async function makePas(){if(!S.f.plak)return say('Achiels foto krijg ik er wel af. Maar de mijne blijft er niet op zitten. Ik heb iets kleverigs nodig.');
+ take('nachtpas');take('pasfoto');take('stroop');give('valsepas');SND.sfx('slot');await say('Achiels foto eraf, de mijne erop. Goed aandrukken.');await say('Een nachtpas van Achiel Mortelmans, met mijn gezicht. In het donker moet dat lukken.')}
+async function plakFoto(){if(S.f.plak)return say('Er zit al genoeg stroop op.');S.f.plak=1;save();SND.sfx('tik');await say('Ik smeer een dun laagje stroop op de achterkant van mijn pasfoto.');await say('Kleverig. Precies goed.')}
+async function kantoorDoor(){if(S.sol[3])return say('Daar ga ik niet meer binnen. Bij zonsopgang laat Dorr het hele gebouw doorzoeken.');
+ if(S.f.binnen==='pas'){await say('Fräulein... Achiella.','udo');return go('centrale')}
+ if(S.f.binnen==='luik')return say('Langs voren laat Udo me niet binnen. Ik neem het kolenluik.');
+ await say('Halt! Nachtausweis, bitte.','udo');
+ if(has('valsepas'))return say('Mijn "nachtpas". Ik moet hem aan Udo geven.');
+ await say('Ik ben het, Udo. Lies, van de telefoon. Ik ben mijn sjaal vergeten.');await say('Na de avondklok? Nur mit Nachtausweis. Befehl van de Hauptmann.','udo')}
+async function udoGeef(it){
+ if(it==='nachtpas'){await say('Hier, mijn nachtpas.');await say('Udo schijnt met zijn zaklamp op de foto. En dan op mij.','n');await say('Dat is een man met een snor, Fräulein.','udo');await say('Ik ben vandaag niet goed opgemaakt.');await say('Nein.','udo');return say('Er moet een andere foto op. De mijne.')}}
+async function udoPas(){if(S.f.binnen)return kantoorDoor();
+ await say('Hier, mijn nachtpas.');await say('Udo schijnt met zijn zaklamp op de foto. En dan op mij.','n');await say('Achiel... Mortelmans?','udo');await say('Achiella. Met een a. Mijn vader wilde een jongen.');await say('...','udo');await say('Ja, gut. Schnell, Fräulein. Het is koud.','udo');
+ S.f.binnen='pas';save();SND.sfx('deur');go('centrale');await win(1)}
+async function takeKoevoet(){if(S.f.koevoet)return say('Daar liggen alleen nog briketten.');S.f.koevoet=1;give('koevoet');redraw();save();await say('Een koevoet, tussen de briketten. Iemand heeft er de kolenzakken mee opengewrikt.')}
+async function luikOpen(){if(S.f.luik){if(S.sol[3])return say('Dat luik is dichtgespijkerd. Dorr is grondig.');if(S.f.vast)return say('Ik zit binnen. Daar kom ik nu niet bij.');return go('centrale')}return say('Vastgeroest. Met mijn handen krijg ik dat niet los.')}
+async function luikWrik(){if(S.f.luik)return luikOpen();if(S.f.binnen==='pas')return say('Ik kom al langs voren binnen. Waarom zou ik door de kolen kruipen?');if(S.sol[3])return say('Daar ga ik niet meer binnen.');
+ await say('Als ik nu begin te wrikken, hoort Udo het. Ik wacht op een ander geluid...');SND.sfx('deur');await say('TOEEET. Een sleepboot op de Schelde.','n');await say('Nu. Koevoet onder het luik... krak.');
+ S.f.luik=1;S.f.binnen='luik';take('koevoet');redraw();save();await say('Ik laat me in de kolenkelder zakken. Zwart tot aan mijn ellebogen. En dan de keldertrap op.');go('centrale');await win(1)}
+async function trapDown(){if(S.f.vast&&!S.sol[3])return say('De trap komt uit in de hal, recht voor Udo\'s neus. En de kelderdeur heeft Dorr op slot gedraaid.');
+ if(S.f.binnen==='luik'&&!S.sol[3]){await say('Terug door de kolenkelder.');}go('kaai')}
+async function takeKop(){if(S.f.kopPak)return;S.f.kopPak=1;give('koptelefoon');redraw();save();await say('Mijn koptelefoon. Het draadje aan de stekker hangt los. Zo hoor ik alleen gekraak.')}
+async function fixKop(){if(S.f.kop)return say('Die werkt weer.');S.f.kop=1;take('haarspeld');save();SND.sfx('slot');await say('Ik wikkel het losse draadje rond de pin en klem het vast met mijn haarspeld.');await say('Niet volgens het reglement. Maar het werkt.')}
+function lijstView(){S.f.lijst=1;save();modal(`<h2>Een briefje naast het schakelbord</h2><p>In het handschrift van Mariette, mijn collega van de dagdienst:</p><ul class="clue"><li>Duitse lijnen. NIET aankomen!!</li><li>3 – Feldkommandantur (stad)</li><li>5 – Lagerhaus 12</li><li>7 – Hafenkommandant</li><li>9 – Schleuse</li><li>11 – Feldgendarmerie</li><li>De rest is van ons. M.</li></ul>`)}
+function gidsView(){S.f.gids=1;save();const R0=[['Haesaerts J., kleermaker','Kammenstraat 14','31 452'],['Havenkapiteinerie','Sint-Pietersvliet 2','33 100'],['Heirman wed., kruidenierster','Brouwersvliet 3','27 096'],['Hendrickx L., dokter','Falconplein 40','25 841'],['Het Anker, herberg','Rijnkaai 12','32 718'],['Heylen, bakkerij','Oudemanstraat 7','32 170'],['Hoeymakers P., schipper','Kattendijkdok','30 562']];
+ modal(`<h2>Telefoongids Antwerpen 1943</h2><p>Een dik boek met dunne bladen. Ik blader naar de H.</p><div class="scroll"><table class="t"><thead><tr><th>Abonnee</th><th>Adres</th><th>Nummer</th></tr></thead><tbody>${R0.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td class="n">${r[2]}</td></tr>`).join('')}</tbody></table></div>`)}
+async function bordUse(){if(!has('koptelefoon'))return say(S.f.kopPak?'Zonder koptelefoon hoor ik niets.':'Zonder koptelefoon hoor ik niets. Die ligt op mijn bureau.');
+ if(!S.f.kop)return say('Ik steek de stekker in. Gekraak, en verder niets. Dat losse draadje aan de stekker.');
+ if(S.sol[3])return say('Ik heb gehoord wat ik moest horen.');
+ await say('Koptelefoon op. Welke stekker?');
+ const i=await choose(['Lijn 3','Lijn 5','Lijn 7','Lijn 9','Lijn 11','Een buitenlijn: een nummer draaien','Toch maar niet']);
+ if(i===6)return say('Ik leg de stekker terug.');
+ if(i===5)return outside();
+ SND.sfx('tik');
+ if(i===0){await say('Lijn 3, de Kommandantur in de stad.');await say('"...alles einpacken! Die Akten, die Schreibmaschinen, alles!"','stem');return say('Ze pakken hun koffers. Maar dat is Dorr niet.')}
+ if(i===1){await say('Lijn 5, pakhuis 12.');await say('Gesnurk. Iemand slaapt naast de telefoon.');return say('Dorr is het niet.')}
+ if(i===3){await say('Lijn 9, de sluis.');return say('Iemand fluit een liedje. Verder niets.')}
+ if(i===4){await say('Lijn 11, de Feldgendarmerie.');await say('"...und wieder drei Fahrräder gestohlen!"','stem');return say('Gestolen fietsen. Na vier jaar weten ze eens hoe dat voelt.')}
+ return listen7()}
+async function listen7(){if(S.sol[2])return say('Lijn 7 is stil. Dorr heeft opgehangen.');
+ await say('Lijn 7. Het kraakt... en dan een stem die ik ken.');
+ await say('Hier Dorr. Die Ladungen liegen in der Schleuse.','dorr');await say('(De springladingen liggen in de sluis.)');
+ await say('Stem op de lijn: Und die Zünder?','stem');await say('(En de slaghoedjes?)');
+ await say('In Lagerhaus 12. Bis zum Befehl. Gezündet wird bei Hochwasser.','dorr');await say('(In pakhuis 12, tot het bevel. Ze ontsteken bij hoogtij.)');
+ await say('Stem op de lijn: Kennwort?','stem');await say('Möwe.','dorr');await say('(Wachtwoord: Möwe. Meeuw.)');
+ await say('Die Engländer bekommen einen Hafen ohne Tür.','dorr');await say('(De Engelsen krijgen een haven zonder deur.)');
+ SND.sfx('tik');await say('Klik. Opgehangen.');S.f.heard=1;S.f.vast=1;save();
+ await sceneDorr();await win(2)}
+async function outside(){if(!S.f.vast||S.sol[3]){await say('Wie zou ik bellen, om elf uur \'s avonds?');return say('Fien slaapt nooit, maar ze woont hiernaast.')}
+ keypad({t:'Buitenlijn',p:'Ik steek de stekker in een buitenlijn. Welk nummer draai ik?',len:5,code:'32718',bad:'Een slaperige stem: "Allo? Wie is daar?" Verkeerd nummer.',ok:()=>callFien()})}
+async function callFien(){SND.sfx('tik');await say('Het Anker?','fien');await say('Fien, ik ben het. Ik zit vast in de centrale. Udo staat beneden aan de deur, en niemand mag nog naar buiten.');await say('Dorr laat bij zonsopgang alles doorzoeken.');await say('Blijf waar ge zijt, meiske. Ik heb nog soep op het vuur.','fien');
+ S.f.udoCafe=1;take('koptelefoon');take('valsepas');save();await sceneSoep();await win(3)}
+/* ---------- hoofdstuk 2: de ontsteker ---------- */
+async function takeTang(){if(S.ch<2)return say('Fiens gereedschapskist. Hamer, nijptang, kniptang. Voorlopig heb ik er niets aan.');if(S.f.tang)return say('Er liggen alleen nog een hamer en een nijptang.');
+ await say('Fien, mag ik uw kniptang?');await say('Neem maar. Breng ze terug, of niet. Het is oorlog.','fien');S.f.tang=1;give('kniptang');redraw();save()}
+async function takeGraan(){if(S.ch<2)return say('Een zak graan voor de kippen op het koertje. Daar heb ik niets aan.');if(has('graan'))return say('Ik heb al een handvol.');if(S.f.duif)return say('De duif heeft genoeg gegeten.');
+ give('graan');await say('Ik neem een handvol graan uit de zak.');await say('Voor de kippen?','fien');await say('Voor een duif.');await say('Ook goed.','fien')}
+async function cutHek(){if(S.f.hek)return say('Dat hangslot is al door.');if(!has('kniptang'))return;S.f.hek=1;redraw();save();SND.sfx('slot');await say('Knip. Het hangslot valt op de kasseien.');await say('Hopelijk hoorde niemand dat.')}
+async function climbKraan(){if(!S.f.hek)return say('De ladder naar de cabine begint achter een hek, met een hangslot.');if(S.f.slinger)return say('Daarboven ligt niets meer dat ik nodig heb. En de hoogte vind ik niet leuk.');
+ await say('Ik klim de ladder op. Twintig meter. Niet naar beneden kijken.');await say('In de cabine: een stoel, een lege thermos en een handslinger. Voor de draaibrug.');S.f.slinger=1;give('slinger');save();
+ if(!S.f.duif)await say('De duif zit vlak voor het raam, op de arm van de kraan. Als ik het raam opendoe, fladdert ze een meter verder.');await say('Dan maar weer naar beneden.')}
+async function lureDuif(){if(S.f.duif)return;take('graan');await say('Ik strooi wat graan op de kasseien en blijf heel stil staan.');await say('Fladder. Fladder.','n');S.f.duif=1;give('duif');redraw();save();await say('Ze komt naar beneden en pikt. Ik pak haar voorzichtig op.');await say('Aan haar poot: een ringetje met een opgerold briefje. Dat is niet voor mij.')}
+async function turnBrug(){if(S.f.brug)return say('De brug ligt al dicht.');S.f.brug=1;save();await say('Ik steek de slinger in het draaiwerk en draai. Zwaar. Heel zwaar...');SND.sfx('deur');redraw();await say('Krrrk. De brug zwaait dicht.');await win(4)}
+async function stafSluis(){if(!S.sol[5])return say('Daar is mijn sluis. Daar loopt niemand door zonder mij.','staf');go('sluis')}
+function getijView(){S.f.getij=1;save();const R0=[['zo 3 sept.','03:49 · 16:12','10:04 · 22:26'],['ma 4 sept.','04:17 · 16:41','10:32 · 22:58'],['di 5 sept.','04:46 · 17:09','11:01 · 23:27']];
+ modal(`<h2>Getijdentabel · Antwerpen · september 1944</h2><p>Aan de muur bij Staf, met een punaise. Uitgegeven door de havendienst.</p><div class="scroll"><table class="t"><thead><tr><th>Dag</th><th>Hoogwater</th><th>Laagwater</th></tr></thead><tbody>${R0.map(r=>`<tr><td>${r[0]}</td><td class="n">${r[1]}</td><td class="n">${r[2]}</td></tr>`).join('')}</tbody></table></div><p class="hand">Springtij rond de 6de. Opletten met de buitendeur! — St.</p>`)}
+async function stafTel(){if(!S.sol[5])return say('Blijf van mijn telefoon. Die is van de havendienst.','staf');if(S.f.achielWeg)return say('Achiel is weg. Ik hoef niemand meer te bellen.');
+ keypad({t:'Stafs telefoon',p:'Een draaischijf, aan het havennet. Welk nummer draai ik?',len:1,code:'5',bad:'Het gaat over, maar niemand neemt op. Dat is het pakhuis niet.',ok:()=>callPakhuis()})}
+async function callPakhuis(){SND.sfx('tik');await say('Pakhuis twaalf, Mortelmans.','achiel');await say('Ik zet mijn diepste stem op. Mijn Duitse stem.');
+ for(;;){const i=await choose(['"Achiel, met Lies."','"Hier Kommandantur. Kennwort: Meeuw."','"Hier Kommandantur. Kennwort: Möwe."','Ik leg de hoorn neer.']);
+  if(i===3)return say('Ik leg de hoorn neer. Eerst nadenken.');
+  if(i===0){await say('Achiel, met Lies.');await say('Lies? Hoe komt gij aan dit nummer? Dat ga ik aan de Hauptmann zeggen!','achiel');await say('Klik.','n');return say('Dom. Hij herkent mijn stem niet eens, maar mijn naam wel.')}
+  if(i===1){await say('Hier Kommandantur. Kennwort: Meeuw.');await say('Meeuw? Dat is Vlaams. Wie is dit?','achiel');await say('Klik.','n');return say('Het wachtwoord was in het Duits.')}
+  await say('Hier Kommandantur. Kennwort: Möwe.');await say('Möwe! Jawohl! Wat kan ik voor de Kommandantur doen?','achiel');
+  for(;;){const j=await choose(['"Blijf op uw post en let goed op."','"Breng de kist met de slaghoedjes naar de sluis."','"Kom onmiddellijk naar de Kommandantur in de stad. Te voet."']);
+   if(j===0){await say('Blijf op uw post en let goed op.');await say('Jawohl! Ik let op!','achiel');await say('Nee, wacht... dat helpt mij niet.');continue}
+   if(j===1){await say('Breng de kist met de slaghoedjes naar de sluis.');await say('De kist? Die mag ik niet aanraken van de Hauptmann. Ze zit op slot, met een cijferslot.','achiel');await say('Nee, dat is ook niet de bedoeling.');continue}
+   await say('Kom onmiddellijk naar de Kommandantur in de stad. Te voet.');await say('Te voet? Naar de stad? Nu?','achiel');await say('Sofort, Mortelmans!');await say('Jawohl! Ik vertrek!','achiel');break}
+  break}
+ SND.sfx('tik');S.f.achielWeg=1;save();await say('Achiel Mortelmans, te voet naar de stad. Dat wordt een lange wandeling.','staf');await win(6)}
+async function takeMoer(){if(S.f.moer)return say('Die heb ik al.');if(!S.sol[5])return say('Blijf van mijn gereedschap, juffrouw van het kantoor.','staf');S.f.moer=1;give('moersleutel');redraw();save();await say('Neem maar. Ik draai er al jaren niets meer mee los.','staf')}
+async function giveDuif(){take('duif');await say('Staf, is dit uw duif?');await say('Bertha! Waar zat gij, vuil beest?','staf');await say('Op de kraan. Ze wilde naar huis kijken.');
+ await say('Er zit een briefje aan haar poot. Van mijn broer, in Boom.','staf');await say('"Engelsen morgen in de stad. Houdt de sluis heel. Jef."','staf');
+ await say('Gij hebt mijn Bertha teruggebracht, en Fien vertrouwt u. Dan vertrouw ik u ook.','staf');await say('Als ze de sluis willen opblazen, doen ze het van onder, in de machinekamer. Hier: mijn sleutel van het luik.','staf');
+ give('sleutel');redraw();await say('Maar voor de slaghoedjes moet ge in pakhuis 12 zijn. En daar staat Achiel voor de deur.','staf');await win(5)}
+async function pakhuisDoor(){if(S.f.achielWeg)return go('pakhuis');
+ await say('Hé! Lies? Hier komt niemand binnen. Bevel van de Hauptmann.','achiel');await say('Alleen als de Kommandantur het zegt. En die belt niet naar telefoonjuffrouwen.','achiel')}
+async function takePakje(){if(S.f.pakje)return say('In de postzak zitten alleen nog brieven.');S.f.pakje=1;give('pakje');redraw();save();await say('Een pakje in bruin papier, met Feldpost-stempels. "Gefreiter Udo Behrens".');await say('Afzender: Lübeck. Er zit iets zachts in. Een sjaal, zou ik zeggen.')}
+async function kistOpen(){if(S.f.kistOpen)return say('De kist is leeg. De slaghoedjes heb ik.');
+ keypad({t:'Cijferslot',p:'Vier cijfers. Op het deksel, in potlood: "Schloss: HW 4.9. früh".',len:4,code:'0417',bad:c=>c==='1641'?'Klik... niets. Dat is het hoogwater van morgenmiddag. "Früh" is vroeg.':c==='0349'||c==='1612'?'Niets. Dat hoogwater is van 3 september. Het slot zegt 4.9.':'Het slot geeft niet mee.',ok:()=>openKist()})}
+async function openKist(){S.f.kistOpen=1;S.f.zuender=1;redraw();save();SND.sfx('slot');await say('Klik. Het slot springt open.');give('slaghoedjes');await say('Slaghoedjes, in een doosje met stro.');give('plan');await say('En een opgevouwen plan van de sluis. In Dorrs handschrift.');
+ await sceneKist();await win(7)}
+function planView(){S.f.plan=1;save();modal(`<h2>Sprengplan Schleuse</h2><p>Een opgevouwen blad, in Dorrs nette handschrift. Mijn vertaling staat erachter.</p>
+<div class="plan" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="g">SCHLEUSE · DREHBRÜCKE</div><div>Ladung A<br><small style="font:13px 'Courier Prime'">Maschinenraum, hinter Gitter</small></div><div>Ladung B<br><small style="font:13px 'Courier Prime'">Außentor</small></div></div>
+<ul class="clue"><li>A: Zündleitung ROT → Brücke <i>(ontsteking: rood)</i></li><li>A: Prüfleitung BLAU → Kontrolllampe <i>(testlijn: blauw, naar een lampje)</i></li><li>A: Licht BRAUN <i>(bruin: de lamp)</i></li><li>B: Leitung SCHWARZ, entlang der Drehbrücke <i>(zwart, langs de draaibrug)</i></li><li>Zündung bei Hochwasser! <i>(bij hoogtij)</i></li></ul>`)}
+/* ---------- hoofdstuk 3: hoogtij ---------- */
+async function udoPakje(){if(!has('pakje'))return;take('pakje');save();await say('Udo, dit is voor u. Het lag in de postzak van pakhuis 12.');await say('Für mich?','udo');await say('Udo scheurt het papier open. Een gebreide sjaal, en een briefje.','n');await say('Von Mutti. Mein Schal.','udo');S.f.udoSjaal=1;save();return udoPraat()}
+async function udoPraat(){if(!S.f.udoSjaal){await say('Laat mij erdoor, Udo.');await say('Nein. Befehl van de Hauptmann. Heute Nacht nicht, Fräulein.','udo');return}
+ for(;;){const i=await choose(['"De Engelsen zijn in Brussel. Lübeck is ver, Udo. Vertrek nu."','"Dorr is een slecht mens."','"Geef u over, Udo."','Niets.']);
+  if(i===3)return say('Ik zeg niets. Nog niet.');
+  if(i===1){await say('Dorr is een slecht mens.');await say('Er ist mein Hauptmann.','udo');continue}
+  if(i===2){await say('Geef u over, Udo.');await say('Aan wie? Aan u, Fräulein?','udo');await say('Nee. Zo klinkt het niet goed.');continue}
+  await say('De Engelsen zijn in Brussel. Lübeck is ver, Udo. Vertrek nu.');await say('...','udo');await say('Lübeck.','udo');await say('Ich habe nichts gesehen, Fräulein. Gar nichts.','udo');break}
+ S.f.udoWeg=1;save();const me=[P.x,P.y,P.face];cutBegin();cutRoom('sluis',{me});actor('udo',192,118,0);await walkA('udo',100,140);removeA('udo');await cw(300);await cs('Hij wikkelt de sjaal rond zijn nek en loopt weg, naar de stad. Zonder om te kijken.','n');cutEnd({room:'sluis',me});await win(8)}
+async function luikMK(){if(S.ch<3)return say('Een nieuwe ketting met een Duits hangslot. Daar kom ik niet door.');
+ if(!S.f.udoWeg)return say('Udo staat ernaast. Ik kan moeilijk onder zijn neus naar beneden klimmen.');
+ if(!S.f.luikMK){if(!has('sleutel'))return say('Op slot. Staf heeft de sleutel.');S.f.luikMK=1;redraw();save();SND.sfx('slot');await say('Stafs sleutel past. Het luik kraakt open.')}
+ await say('Ik klim naar beneden.');go('machine')}
+async function machineUit(){go('sluis')}
+async function roosterOpen(){if(S.f.rooster)return;S.f.rooster=1;redraw();save();SND.sfx('slot');await say('Vier bouten. Ik draai ze los, één voor één, met Stafs moersleutel.');await say('Het rooster komt los. Daarachter: lading A. En drie draden.');await win(9)}
+async function cutDraad(){if(S.sol[10])return say('De rode draad is al door. Meer knip ik hier niet.');if(!S.f.rooster)return say('Eerst dat rooster weg.');
+ if(!S.f.plan)return say('Drie draden. Ik knip niet op de gok. Dorr laat niets aan het toeval over: hij heeft vast een plan gemaakt.');
+ const i=await choose(['De blauwe draad','De bruine draad','De rode draad','Toch maar niet']);
+ if(i===3)return say('Eerst nadenken.');
+ if(i===0)return say('Blauw is de testlijn, naar het lampje op Dorrs ontsteker. Knip ik die, dan weet hij het meteen.');
+ if(i===1)return say('Bruin loopt naar de lamp aan het plafond. Daar heb ik niets aan.');
+ SND.sfx('slot');redraw();await say('Knip. De rode draad, de ontsteking.');await say('Boven op de brug blijft Dorrs lampje branden. Hij merkt niets.');await win(10);
+ await say('Udo? UDO!','dorr');await say('Egal. Noch zwei Minuten.','dorr');await say('Lading B. De buitendeur, aan de zwarte kabel langs de sluisbrug.');await say('Daar kom ik niet bij. Maar die brug draait...')}
+async function turnSluisbrug(){if(S.ch<3)return say('De sluisbrug ligt goed waar hij ligt.');if(!S.sol[10])return say('Eerst lading A, in de machinekamer. Anders drukt Dorr gewoon op zijn hendel.');if(S.sol[11])return;
+ S.f.sbrug=1;save();await sceneFinale();await win(11)}
+async function sceneKist(){cutBegin();cutRoom('pakhuis');actor('me',160,112,-1);await cw(300);await cs('Een auto. Koplampen, door de kieren van de deur.','me');await walkA('me',64,96);await cs('Achter de zakken. Snel.','me');removeA('me');await cw(300);
+ SND.sfx('deur');actor('dorr',20,124,1);actor('achiel',16,132,1);await Promise.all([walkA('dorr',150,112),walkA('achiel',112,124)]);
+ await cs('Maar Herr Hauptmann, de Kommandantur belde zelf! Met het wachtwoord!','achiel');
+ await cs('De Kommandantur zit sinds acht uur in vrachtwagens, Mortelmans. Niemand daar heeft u gebeld.','dorr');
+ await walkA('dorr',160,108);await cs('Offen. Und leer.','dorr');
+ await cs('Een telefoniste die niet bestaat. Een telefoontje dat niemand gepleegd heeft. En nu een lege kist.','dorr');
+ await cs('Goed. Een officier heeft altijd een reserve.','dorr');await cs('Ik ontsteek zelf. Van op de sluisbrug, bij hoogtij.','dorr');
+ await cs('Mortelmans: zeg tegen Udo dat hij het luik van de machinekamer bewaakt. En daarna gaat ge naar huis. Ver weg.','dorr');
+ await cs('Naar huis? Jawohl, Herr Hauptmann. Heel graag, Herr Hauptmann.','achiel');
+ await Promise.all([walkA('dorr',18,124),walkA('achiel',14,130)]);removeA('dorr');removeA('achiel');SND.sfx('deur');await cw(400);
+ actor('me',64,112,1);await cs('Een reserve. Natuurlijk heeft hij een reserve.','me');
+ cutEnd({room:'pakhuis',me:[64,112,1]})}
+async function sceneFinale(){cutBegin();cutRoom('sluis',{f:{sbrug:0},noNpcs:true,me:null});actor('dorr',168,74,0);actor('me',240,112,-1);await cw(300);
+ await cs('Noch eine Minute.','dorr');await cs('Slinger in het draaiwerk. En draaien.','me');SND.sfx('deur');
+ cutSet('sbrug',1);const d=cutA('dorr');if(d){d.x=212;d.y=67}await cw(500);
+ await cs('Was?! Halt! HALT!','dorr');await cs('De brug zwaait weg over het water. De zwarte kabel spant... en scheurt los van Dorrs ontsteker.','n');
+ await cs('Dorr drukt de hendel in.','n');await cw(600);await cs('Er gebeurt niets.','n');await cs('Nein...','dorr');
+ actor('staf',300,112,-1);actor('fien',312,120,-1);await Promise.all([walkA('staf',262,114),walkA('fien',282,122)]);
+ await cs('Dat is mijn brug, Hauptmann. Die draait alleen als ik het zeg.','staf');
+ await cs('Blijf daar maar staan. De Engelsen halen u er straks wel af.','fien');
+ await cs('Vier uur zeventien. Hoogtij.','me');await cs('En mijn sluis staat er nog.','staf');
+ await cs('Kom, meiske. Ik zet koffie. Echte koffie, uit pakhuis 12.','fien');
+ cutEnd({room:'sluis',me:[240,114,-1]})}
+async function dorrTalk(){if(!S.sol[10])return say('Als ik nu naar hem roep, drukt hij meteen op die hendel. Eerst lading A.');
+ await say('Het is voorbij, Hauptmann!');await say('Fräulein Achiella. Het is voorbij als ik het zeg. Over één minuut.','dorr');await say('Hij heeft nog lading B. De zwarte kabel, langs de brug.')}
+
+/* toetsenbord: code intikken */
+function keypad(o){let c='';const dash='-'.repeat(o.len);const b=modal(`<h2>${esc(o.t)}</h2><p>${esc(o.p)}</p><div class="calc" style="margin:0 auto"><div class="disp" id="kd">${dash}</div><div class="keys" style="grid-template-columns:repeat(3,1fr)">${['1','2','3','4','5','6','7','8','9','C','0','OK'].map(k=>`<button data-k="${k}">${k}</button>`).join('')}</div></div><p class="fb bad" id="kf" style="text-align:center"></p>`,true);
+ b.querySelector('.keys').onclick=async e=>{const k=e.target.closest('button');if(!k)return;const v=k.dataset.k,f=b.querySelector('#kf');SND.sfx('tik');f.textContent='';
+  if(v==='C')c='';else if(v==='OK'){if(c===o.code){closeModal();await o.ok();return}SND.sfx('fout');f.textContent=typeof o.bad==='function'?o.bad(c):(o.bad||'Verkeerde code.');c=''}else if(c.length<o.len)c+=v;b.querySelector('#kd').textContent=(c+dash).slice(0,o.len)}}
+
+/* logboek */
+function logbook(){let ch='';for(let c=1;c<=Math.min(S.ch||1,3);c++)ch+=`<h3>Hoofdstuk ${c} · ${esc(CH[c].n)}</h3>`+CH[c].p.map(n=>`<p>${S.sol[n]?`<b>${n}.</b> ${esc(BEV[n])}`:`<b>${n}.</b> <span style="color:#8a7a5a">— nog niet gevonden —</span>`}</p>`).join('');
+ const b=modal(`<h2>Logboek</h2><p style="font-size:14px">Wat je al weet, en wat je nog moet uitzoeken.</p>${ch}<div class="row" style="margin-top:12px"><button class="btn alt" data-h>Geef me een hint</button></div><div id="hnt" class="card" hidden style="color:#2a2318;margin-top:8px"></div><h3>Notities</h3><textarea id="nt" rows="5" style="width:100%" placeholder="Codes, vermoedens, wie waar zit...">${esc(S.notes||'')}</textarea>`);
+ b.querySelector('#nt').oninput=e=>{S.notes=e.target.value;save()};b.querySelector('[data-h]').onclick=()=>{const h=b.querySelector('#hnt');h.hidden=false;h.textContent=hint()}}
+$('#bLog').onclick=()=>{if(MOD.hidden)logbook()};
+
+/* ---------- hoofdstukken ---------- */
+const CH={
+1:{n:'Avondklok',p:[1,2,3],get end(){return 'Je weet nu wat Dorr van plan is. De springladingen liggen in de sluis, de slaghoedjes in pakhuis 12, en ze ontsteken bij hoogtij. Het wachtwoord is Möwe.<br><br>Udo eet soep in Het Anker. '+(S.f.binnen==='pas'?'Dorr zoekt een telefoniste die niet bestaat: Achiella.':'Dorr zoekt iemand die zwart ziet van de kolen.')}},
+2:{n:'De ontsteker',p:[4,5,6,7],room:'cafe',after:async()=>{await say('Udo eet zijn tweede kom. Hij gaat hier voorlopig niet weg.','fien');await say('Haal die slaghoedjes uit pakhuis 12, voor het hoogtij. Het pakhuis ligt aan de sluis, voorbij het huis van Staf.','fien');await say('De draaibrug naar Staf draait met een slinger. Elke kraanman heeft er een.','fien')},intro:'Zonder slaghoedjes geen ontploffing. Die liggen in pakhuis 12, bewaakt, en alleen wie het wachtwoord kent, komt binnen.<br><br>Fien weet wie je nu nodig hebt: Staf, de oude sluiswachter. Hij kent de sluis als zijn broekzak. Maar de draaibrug naar zijn huis staat open, en Staf vertrouwt niemand die op het havenkantoor werkt.'},
+3:{n:'Hoogtij',p:[8,9,10,11],room:'staf',after:async()=>{await say('Ik heb alles gezien door mijn raam. Dorr staat op de sluisbrug, met een ontsteker voor zijn voeten.','staf');await say('En Udo bewaakt het luik van de machinekamer.','staf');await say('Om vier uur zeventien is het hoogtij. Haal die lading onschadelijk, meiske. Ik ben te oud voor ladders.','staf')},intro:'Dorr heeft geen slaghoedjes meer, maar wel een reserve. Hij staat op de sluisbrug en wacht op het hoogtij, om vier uur zeventien.<br><br>Udo bewaakt het luik naar de machinekamer. Daaronder ligt lading A. En ergens in de buitendeur ligt nog een tweede.'}};
+function updChap(){const c=CH[S.ch];$('#chap').textContent=!c?'Einde':`Hoofdstuk ${S.ch} · ${c.n} · ${c.p.filter(i=>S.sol[i]).length}/${c.p.length} doorbraken · ${room().n}`}
+async function chapterCheck(){const c=CH[S.ch];if(!c||!c.p.every(i=>S.sol[i]))return;if(S.ch===3)return finale();const n=S.ch;S.ch++;save();updChap();chapterEnd(n)}
+function chapterEnd(n){SND.sfx('hoofdstuk');const c=CH[n];const b=modal(`<div style="text-align:center"><span class="stamp2">HOOFDSTUK ${n} AFGEROND</span></div><h2>${esc(c.n)}</h2><p>${c.end||''}</p>${c.p.map(i=>`<p><b>${i}.</b> ${esc(BEV[i])}</p>`).join('')}<div class="row"><button class="btn" data-go>Verder: hoofdstuk ${n+1}</button></div>`);
+ b.querySelector('[data-go]').onclick=()=>chapterStart(n+1)}
+function chapterStart(n){const c=CH[n];
+ /* pas bij het sluiten (Verder, Sluiten of Escape): vlag zetten, naar c.room, dan c.after() */
+ const done=()=>{S.f['cs'+n]=1;save();if(c.room&&S.room!==c.room)go(c.room);if(c.after)c.after()};
+ if(c.todo){const b=modal(`<div class="title"><div class="stamp">HOOFDSTUK ${n}</div><div class="big" style="font-size:clamp(38px,8vw,60px)">${esc(c.n.toUpperCase())}</div><p style="max-width:560px;margin:10px auto 18px;text-align:left">${c.intro}</p><p style="max-width:560px;margin:0 auto 18px;color:#ffe08a">Wordt vervolgd: dit hoofdstuk volgt in de volgende versie. Je voortgang blijft bewaard.</p><div class="row" style="justify-content:center"><button class="btn" data-go>Verder rondkijken</button></div></div>`,true);onClose=done;b.querySelector('[data-go]').onclick=closeModal;return}
+ const b=modal(`<div class="title"><div class="stamp">HOOFDSTUK ${n}</div><div class="big" style="font-size:clamp(38px,8vw,60px)">${esc(c.n.toUpperCase())}</div><p style="max-width:560px;margin:10px auto 18px;text-align:left">${c.intro}</p><div class="row" style="justify-content:center"><button class="btn" data-go>Verder</button></div></div>`,true);
+ onClose=done;b.querySelector('[data-go]').onclick=closeModal}
+
+/* ---------- gesprekken ---------- */
+const DLG={
+ fien:[{t:'Wat moet ik ook alweer doen?',do:async()=>{if(S.sol[2]){await say('Ge hebt het gehoord. Hoogtij, pakhuis 12, Möwe. Dat zoeken we morgen... vannacht nog uit.','fien');return}await say('Luister op uw schakelbord mee met Dorr, de havencommandant. Elke avond om elf uur belt hij naar zijn bazen.','fien');await say('Maar daarvoor moet ge binnen in het havenkantoor. En Udo laat niemand binnen zonder nachtpas.','fien')}},
+  {t:'Hoe kom ik aan een nachtpas?',if:()=>!S.sol[1],do:async()=>{await say('Achiel heeft er een. Hij werkt voor de Duitsers op de haven, en de pas zit in zijn jas.','fien');await say('Die jas laat hij niet uit het oog. Behalve als hij moet. En Achiel moet altijd, na genoeg jenever.','fien')}},
+  {t:'Mag ik een jenever? Voor Achiel.',if:()=>!S.sol[1]&&!has('jenever')&&!S.f.wc,do:()=>takeJenever(false)},
+  {t:'Is er een andere weg naar binnen?',if:()=>!S.sol[1],do:async()=>{await say('Het kolenluik, aan de kant van de kaai. Mijn neef leverde daar vroeger kolen.','fien');await say('Maar dat zit vastgeroest sinds \'40. Ge zoudt al gereedschap moeten hebben.','fien')}},
+  {t:'Waarom ik?',if:()=>!S.sol[3],do:async()=>{await say('Omdat gij elke stekker in dat bord kent, Lies.','fien');await say('En omdat niemand ooit naar een telefoniste kijkt.','fien')}},
+  {t:'Wie is Dorr eigenlijk?',do:async()=>{await say('Hauptmann Dorr, de havencommandant. Vier jaar lang beleefd, correct, en zonder hart.','fien');await say('Hij zegt altijd "goeiendag" in het Vlaams. Dat maakt het niet beter.','fien')}},
+  {t:'En nu?',if:()=>S.sol[3],do:async()=>{if(S.ch>=3){await say('Nu moet gij naar de sluis, en ik blijf bij de telefoon. Als er iets is, kom ik.','fien');return}await say('Haal die slaghoedjes uit pakhuis 12. Maar eerst naar Staf, de sluiswachter. Hij kent die sluis als zijn broekzak.','fien');await say('De draaibrug naar zijn huis staat open. Die draait met een slinger, en elke kraanman heeft er een in zijn cabine.','fien');await say('En Staf is een koppige ezel. Hij vertrouwt niemand van het havenkantoor.','fien')}},
+  {t:'Mag ik iets uit uw gereedschapskist?',if:()=>S.ch>=2&&!S.f.tang,do:()=>say('Ze staat onder de toog. Pak wat ge nodig hebt.','fien')},
+  {t:'Wat weet ge over Staf?',if:()=>S.ch>=2&&!S.sol[5],do:async()=>{await say('Sluiswachter sinds 1928. Hij heeft een hart van goud en een kop van beton.','fien');await say('En hij houdt meer van zijn duiven dan van mensen.','fien')}}],
+ achiel:[{t:'Goeienavond, Achiel.',if:()=>S.ch<2,do:()=>say(S.f.terug?'Juffrouw. Ik ben iets kwijt, maar ik weet niet meer wat.':'Lies! De telefoonjuffrouw. Zet u. Ik trakteer niet.','achiel')},
+  {t:'Werkt ge nog altijd voor de Duitsers?',if:()=>S.ch<2,do:async()=>{await say('Ik werk voor de haven, juffrouw. Wie er de baas is, kan mij niet schelen.','achiel');await say('Zolang er betaald wordt.','achiel')}},
+  {t:'Wat doet gij hier, Achiel?',if:()=>S.ch>=2,do:async()=>{await say(S.f.pas?'Straf. Ik was mijn nachtpas kwijt. Nu moet ik van Dorr dit pakhuis bewaken.':'Dorr zegt dat zijn soldaten moeten inpakken. Dus bewaak ik zijn pakhuis.','achiel');await say('Met een geweer. Ik weet niet eens waar de veiligheidspal zit.','achiel')}},
+  {t:'Mag ik in het pakhuis?',if:()=>S.ch>=2&&!S.f.achielWeg,do:()=>pakhuisDoor()},
+  {t:'Hebt gij een nachtpas?',if:()=>!S.f.pas&&S.ch<2,do:async()=>{await say('Natuurlijk. Getekend door Dorr zelf.','achiel');await say('Die zit in mijn jas, en mijn jas hangt naast mij. Achiel is niet van gisteren.','achiel')}},
+  {t:'Nog een jenever, Achiel?',if:()=>!has('jenever')&&!S.f.wc&&S.ch<2,do:()=>say('Als gij trakteert, altijd. Fien schenkt.','achiel')}],
+ udo:[{t:'Goeienavond, Udo.',do:()=>say(S.f.udoCafe?'Fräulein. Sagen Sie nichts dem Hauptmann, ja?':S.f.binnen==='pas'?'Fräulein... Achiella.':'Fräulein vom Telefon. Het is na de avondklok. U moet naar huis.','udo')},
+  {t:'Waar komt ge vandaan?',do:async()=>{await say('Uit Lübeck. Daar is ook een haven. Met meeuwen.','udo');await say('Ik ben negentien. Mijn moeder denkt dat ik in een kantoor zit.','udo');await say('Dat klopt ook. Ge staat er vlak voor.')}},
+  {t:'Hebt ge het koud?',if:()=>!S.f.udoCafe,do:async()=>{await say('Ja. Mijn moeder heeft een sjaal gebreid, maar die ligt in Lübeck.','udo');await say('En ik heb sinds de middag niets gegeten. Sagen Sie das nicht weiter.','udo')}},
+  {t:'Mag ik even naar binnen?',if:()=>!S.f.binnen&&!S.f.udoCafe,do:()=>kantoorDoor()},
+  {t:'Wie is er nu binnen?',if:()=>!S.f.udoCafe&&!S.sol[2],do:async()=>{await say('Niemand. Alleen de telefoons.','udo');await say('De Hauptmann zegt: wie zonder pas binnenkomt, krijgt met hem te doen.','udo');await say('Niemand wil met de Hauptmann te doen krijgen. Ich auch nicht.','udo')}},
+  {t:'Smaakt de soep?',if:()=>S.f.udoCafe&&S.ch<3,do:()=>say('Wunderbar. Zoals bij mijn moeder. Maar met minder wurst.','udo')},
+  {t:'Laat mij erdoor, Udo.',if:()=>S.ch>=3,do:()=>udoPraat()},
+  {t:'Hebt ge nog altijd koud?',if:()=>S.ch>=3&&!S.f.udoSjaal,do:async()=>{await say('Ja. Mijn sjaal heb ik nooit gekregen. De post komt niet meer.','udo');await say('De laatste Feldpost ligt ergens in een pakhuis, zeggen ze. Niemand bezorgt ze nog.','udo')}}],
+ staf:[{t:'Goeienavond, Staf. Fien stuurt mij.',do:async()=>{if(S.sol[5])return say('Ik weet het, meiske. Zeg maar wat ge nodig hebt.','staf');await say('Fien stuurt veel volk. Gij werkt op het havenkantoor. Bij de moffen.','staf');await say('Ik vertrouw niemand van dat kantoor.','staf')}},
+  {t:'Hoe kan ik u overtuigen?',if:()=>!S.sol[5],do:async()=>{await say('Ik heb vanavond andere zorgen. Mijn beste duif is niet thuisgekomen. Bertha.','staf');await say('Ze had een bericht bij van mijn broer in Boom. Vind mijn Bertha, en dan praten we.','staf')}},
+  {t:'Waar zou Bertha zitten?',if:()=>!S.sol[5]&&!S.f.duif,do:async()=>{await say('Een duif die moe is, gaat zitten waar het hoog is en waar ze haar kot kan zien. Ergens op de kaai.','staf');await say('En ze komt naar beneden voor eten. Zoals ik.','staf')}},
+  {t:'Wat weet ge van de machinekamer?',if:()=>S.sol[5],do:async()=>{await say('Daaronder zit het draaiwerk van de sluisdeuren. Dorrs mannen hebben daar drie dagen gesjouwd.','staf');await say('Wat ze verstoppen, zit achter een rooster met dikke bouten.','staf')}},
+  {t:'Wie bewaakt pakhuis 12?',if:()=>S.sol[5]&&!S.f.achielWeg,do:async()=>{await say('Achiel Mortelmans. Met een geweer dat hij niet kan gebruiken.','staf');await say('Achiel doet alles wat een Duitser zegt. Als het maar een Duitser is.','staf')}},
+  {t:'Hebt gij een telefoon?',if:()=>S.sol[5],do:async()=>{await say('Aan de muur. Hij hangt aan het havennet, met een draaischijf.','staf');await say('Vroeger belde ik daarmee naar de pakhuizen, als er een schip kwam. Gij kent die nummers beter dan ik.','staf')}},
+  {t:'Wat nu?',if:()=>S.ch>=3,do:async()=>{await say('Om vier uur zeventien is het hoogtij. Dorr staat op mijn sluisbrug.','staf');await say('Haal die lading onschadelijk. En als ge iets nodig hebt van mijn werkbank: neem.','staf')}}]};
+const NKIJK={fien:()=>'Fien Claes, de bazin van Het Anker. Ze droogt al vier jaar hetzelfde glas, en ze hoort alles.',
+ achiel:()=>S.f.terug?'Achiel, terug van het koertje. Af en toe voelt hij in zijn binnenzak, en dan vergeet hij weer waarom.':'Achiel Mortelmans. Hij werkt voor de Duitsers op de haven, en hij drinkt voor twee.',
+ staf:()=>S.sol[5]?'Staf, de sluiswachter. Hij aait Bertha met één vinger.':'Staf, de sluiswachter. Hij kijkt me aan alsof ik een Duitse duif ben.',
+ dorr:()=>'Dorr, op de sluisbrug. Voor zijn voeten staat een ontsteker met een hendel. Hij kijkt op zijn horloge.',
+ udo:()=>S.ch>=3?'Udo, bij het luik. Hij heeft het koud, en hij kijkt naar de stad.':S.f.udoCafe?'Udo, met een kom soep. Voor het eerst vanavond lacht hij.':'Udo. Een jonge Duitse soldaat met een te groot geweer. Hij staat te bibberen.'};
+function finale(){S.ch=9;save();SND.sfx('finale');updChap();modal(`<div class="title"><div class="stamp">HOOGTIJ</div><h2>Wat er daarna gebeurde</h2><div style="text-align:left;max-width:600px;margin:0 auto"><p>Om half vijf stond Hauptmann Dorr nog altijd op de sluisbrug, midden boven het water, met een ontsteker zonder kabel. Staf draaide de brug pas terug toen de mannen van Fien er waren.</p><p>Die middag, maandag 4 september, rolden de eerste Engelse tanks Antwerpen binnen. De haven was bijna ongeschonden. De sluis stond er nog.</p><p>Achiel Mortelmans kwam nooit aan bij de Kommandantur. Hij werd ook nooit meer gezien in Het Anker.</p><p>In 1951 stond er een jonge Duitser aan de toog, met een gebreide sjaal. Hij kwam Fien bedanken voor de soep.</p><p style="font-size:14px;color:#8c93a8">Dit verhaal en zijn personages zijn verzonnen. Antwerpen werd wel echt bevrijd op 4 september 1944, en het verzet hielp toen om de haven heel te houden.</p></div><div class="row" style="justify-content:center"><button class="btn" data-x>Sluiten</button></div></div>`,true).querySelector('[data-x]').onclick=async()=>{closeModal();await say('Echte koffie. Na vier jaar.');endScreen()}}
+function endScreen(){const b=modal(`<div class="title"><div class="stamp">EINDE</div><div class="big">HOOGTIJ</div><div class="sub">11 van 11 doorbraken · de sluis staat er nog</div><p style="max-width:520px;margin:0 auto 18px">Bedankt om te spelen. Fien zet koffie.</p><div class="row" style="justify-content:center"><button class="btn" data-n>Opnieuw spelen</button><button class="btn alt" data-l>Logboek bekijken</button></div></div>`,true);SHEET.querySelector('.xb').hidden=true;lock=true;
+ b.querySelector('[data-n]').onclick=()=>{lock=false;SHEET.querySelector('.xb').hidden=false;try{localStorage.removeItem(KEY)}catch(x){}closeModal();title()};
+ b.querySelector('[data-l]').onclick=()=>{lock=false;SHEET.querySelector('.xb').hidden=false;logbook();onClose=()=>endScreen()}}
+
+
+
+
+/* ---------- knipperen ---------- */
+const idle=(k,t)=>{const o=(k.charCodeAt(0)*977+k.length*331)%3600;return((t+o)%3600)<140?-2:-1};
+
+/* ---------- portretten bij gesprekken ---------- */
+const PW=40,PH=44,PC=new Map();
+function drawPortrait(fb,s,mouth,blink){const sk=hx(s.skin),hr=hx(s.hair),tp=hx(s.top),dk=[26,18,16],cx=20;
+ /* schouders en kraag */
+ fb.poly([[2,PH],[5,36],[12,32],[28,32],[35,36],[38,PH]],hg(sh(tp,1.15),sh(tp,.7),2,38,4));
+ if(s.coat){fb.poly([[12,32],[18,32],[16,PH],[10,PH]],sh(tp,.8));fb.poly([[22,32],[28,32],[30,PH],[24,PH]],sh(tp,.8));if(s.scarf){fb.rect(14,30,12,4,hx(s.scarf));fb.rect(21,33,4,8,sh(hx(s.scarf),.8))}}
+ if(s.hood){fb.poly([[8,34],[12,29],[28,29],[32,34],[26,36],[14,36]],sh(tp,.8));fb.line(16,36,16,43,hx('#dddddd'));fb.line(24,36,24,43,hx('#dddddd'))}
+ if(s.shirt&&!s.coat){fb.poly([[15,32],[25,32],[20,39]],hx('#ece6d8'));if(s.tie){fb.rect(19,34,3,10,hx(s.tie));fb.rect(19,34,3,1,sh(hx(s.tie),1.5))}}
+ if(s.blazer){fb.line(15,32,19,43,sh(tp,.55));fb.line(25,32,21,43,sh(tp,.55))}
+ if(s.patch){fb.rect(26,37,6,3,hx('#eef6ff'));fb.rect(27,38,2,1,hx('#2a5aa8'))}
+ if(s.lanyard){fb.line(15,33,19,42,hx('#2a5aa8'));fb.line(25,33,21,42,hx('#2a5aa8'))}
+ /* nek en hoofd */
+ fb.rect(16,25,9,8,sh(sk,.82));fb.rect(16,25,9,2,sh(sk,.7));
+ fb.ell(cx,16,9.5,11.5,sk);fb.ell(cx+3,18,6,9,sh(sk,.9));fb.ell(cx-3,13,4,5,sh(sk,1.06));
+ fb.rect(9,15,2,5,sh(sk,.85));fb.rect(30,15,2,5,sh(sk,.75));
+ if(s.long)fb.rect(9,10,23,6,hr);
+ /* ogen en wenkbrauwen */
+ const eye=(x)=>{if(blink){fb.rect(x,16,4,1,sh(sk,.62))}else{fb.rect(x,15,4,2,[240,238,232]);fb.rect(x+1,15,2,2,dk);fb.px(x+1,15,[90,110,140])}};eye(13);eye(23);
+ fb.rect(13,12,4,1,sh(hr,.85));fb.rect(23,12,4,1,sh(hr,.85));
+ /* neus en mond */
+ fb.px(20,18,sh(sk,.78));fb.rect(20,19,2,2,sh(sk,.72));fb.px(19,21,sh(sk,.66));fb.px(22,21,sh(sk,.66));
+ if(mouth===0){fb.rect(17,24,7,1,sh(sk,.58));fb.px(16,24,sh(sk,.75));fb.px(24,24,sh(sk,.75))}
+ else if(mouth===1){fb.rect(17,23,7,2,[110,40,40]);fb.rect(18,23,5,1,[230,226,214])}
+ else{fb.rect(18,23,5,3,[100,34,34]);fb.rect(18,23,5,1,[230,226,214]);fb.rect(19,25,3,1,[150,60,60])}
+ if(s.stache){fb.rect(16,22,9,2,hr);fb.px(15,23,hr);fb.px(25,23,hr)}
+ if(s.glasses){fb.rect(12,14,6,1,dk);fb.rect(12,17,6,1,dk);fb.rect(12,14,1,4,dk);fb.rect(17,14,1,4,dk);fb.rect(22,14,6,1,dk);fb.rect(22,17,6,1,dk);fb.rect(22,14,1,4,dk);fb.rect(27,14,1,4,dk);fb.rect(18,15,4,1,dk)}
+ /* haar */
+ fb.ell(cx,8,10,6,hr);fb.rect(10,8,3,6,hr);fb.rect(28,8,3,5,hr);fb.ell(cx-3,5,4,2,sh(hr,1.3));
+ if(s.short)fb.rect(11,4,19,3,hr);
+ if(s.slick){fb.ell(cx,7,10,6,sh(hr,1.1));fb.line(12,6,27,4,sh(hr,1.5));fb.line(13,8,28,6,sh(hr,1.25))}
+ if(s.curls){for(const[a,b]of[[11,6],[15,3],[20,2],[25,3],[29,6],[10,11],[30,11]])fb.ell(a,b,3,3,hr);fb.px(16,2,sh(hr,1.5));fb.px(24,2,sh(hr,1.5))}
+ if(s.long){fb.rect(8,8,4,26,hr);fb.rect(29,8,4,26,hr);fb.rect(8,30,4,4,sh(hr,.8));fb.line(19,3,14,10,sh(hr,1.3))}
+ if(s.bob){fb.rect(9,7,4,18,hr);fb.rect(28,7,4,18,hr);fb.rect(12,5,17,4,hr);fb.line(14,6,24,5,sh(hr,1.35))}
+ if(s.hood&&!s.long){fb.ell(cx,9,12,9,sh(tp,.85))}
+ if(s.cap){const cc=hx(s.cap);fb.ell(cx,6,11,5,cc);fb.rect(9,6,23,4,cc);fb.rect(8,10,25,2,sh(cc,.6));fb.ell(cx-3,4,4,1.5,sh(cc,1.35));if(s.capBadge)fb.rect(18,5,5,3,hx('#e8c040'))}
+ if(s.pith){const c=hx(s.pith);fb.ell(cx,7,12,7,c);fb.rect(4,11,33,3,sh(c,.8));fb.rect(8,10,25,1,sh(c,.6));fb.ell(cx-4,4,4,2,sh(c,1.15))}
+ if(s.turban){const c=hx(s.turban);fb.ell(cx,7,12,7.5,c);fb.rect(8,8,25,5,c);for(let k=0;k<3;k++)fb.line(9,7+k*3,31,3+k*3,sh(c,.8))}
+ if(s.fez){const c=hx(s.fez);fb.poly([[10,11],[31,11],[28,0],[13,0]],c);fb.rect(10,10,21,2,sh(c,.7));fb.line(20,0,30,8,[20,16,16]);fb.rect(29,8,2,3,[20,16,16])}
+ if(s.monocle){const gd=hx('#e8c040');fb.rect(22,13,6,1,gd);fb.rect(22,18,6,1,gd);fb.rect(22,13,1,6,gd);fb.rect(27,13,1,6,gd);fb.line(27,19,31,36,sh(gd,.8))}
+ if(s.bow){const c=hx(s.bow);fb.poly([[14,31],[20,33],[14,35]],c);fb.poly([[26,31],[20,33],[26,35]],c);fb.rect(19,32,3,3,sh(c,.75))}
+ if(s.apron){const a=hx(s.apron);fb.poly([[13,37],[27,37],[29,PH],[11,PH]],a);fb.line(13,37,11,32,sh(a,.8));fb.line(27,37,29,32,sh(a,.8))}
+ if(s.bag)fb.line(13,33,24,PH,hx('#3a2216'));
+ if(s.rifle)fb.line(27,32,14,PH,hx('#3a2a1a'));
+ if(s.pipe){fb.rect(21,23,6,2,hx('#3a2a1c'));fb.rect(26,19,3,5,hx('#4a3220'))}
+ if(s.bun){fb.ell(cx,2,5,3,hr);fb.ell(cx-1,1,2,1,sh(hr,1.3))}
+ if(s.beret){const c=hx(s.beret);fb.ell(cx+2,6,13,5,c);fb.rect(8,7,26,3,c);fb.rect(8,10,24,1,sh(c,.7));fb.rect(cx+1,0,2,2,sh(c,.7))}
+ if(s.bowler){const c=hx(s.bowler);fb.ell(cx,5,8,5,c);fb.rect(12,3,17,6,c);fb.rect(5,9,31,2,c);fb.rect(12,8,17,1,hx('#4a4440'));fb.ell(cx-3,2,3,1.2,sh(c,1.8))}
+ if(s.helmet){const c=hx(s.helmet);fb.ell(cx,8,13,9,c);fb.rect(6,10,29,3,c);fb.rect(5,12,31,2,sh(c,.7));fb.ell(cx-4,3,4,1.5,sh(c,1.3))}
+ if(s.peaked){const c=hx(s.peaked);fb.poly([[6,7],[34,1],[34,8],[8,10]],c);fb.rect(10,9,21,3,sh(c,.55));fb.rect(9,12,23,2,hx('#121212'));fb.rect(19,4,3,2,hx('#d8d0b0'))}
+ /* contour */
+ const d=fb.d,o=new Uint8ClampedArray(d);for(let y=0;y<PH;y++)for(let x=0;x<PW;x++){const i=(y*PW+x)<<2;if(o[i+3])continue;let n=0;[[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>{const X2=x+a,Y2=y+b;if(X2>=0&&Y2>=0&&X2<PW&&Y2<PH&&o[((Y2*PW+X2)<<2)+3])n++});if(n){d[i]=14;d[i+1]=12;d[i+2]=16;d[i+3]=255}}}
+function portrait(k,mouth,blink){const key=k+mouth+(blink?'b':'');let c=PC.get(key);if(c)return c;const fb=new FB(PW,PH);fb.d.fill(0);drawPortrait(fb,PEO[k],mouth,blink);c=document.createElement('canvas');c.width=PW;c.height=PH;fb.put(c.getContext('2d'));PC.set(key,c);return c}
+const PORT=document.getElementById('portrait'),PG=PORT.querySelector('canvas').getContext('2d'),PN=PORT.querySelector('b');let portKey='';
+function drawPortraitUI(t){const w=cur&&cur.who!=='me'&&PEO[cur.who]?cur.who:null;if(!w){if(!PORT.hidden)PORT.hidden=true;portKey='';return}
+ const m=[0,1,2,1][(t/120|0)%4],bl=((t+w.length*700)%3200)<130,key=w+m+bl;if(PORT.hidden||PORT.dataset.w!==w){PORT.hidden=false;PORT.dataset.w=w;PN.textContent=nm(w);PORT.style.borderColor=COL[w]||'#fff'}
+ if(key===portKey)return;portKey=key;PG.clearRect(0,0,PW,PH);PG.drawImage(portrait(w,m,bl),0,0)}
+
+/* ---------- leven in de kamers ---------- */
+const AMB={
+ cafe(g,t){const f=(Math.sin(t/90)+Math.sin(t/37+1))*.5;g.save();g.globalAlpha=.12+.05*f;g.fillStyle='#ffb050';g.beginPath();g.ellipse(98,90,16,10,0,0,7);g.fill();g.restore();
+  R(g,97,86+(f>.3?0:1),3,3,'#ffc860');R(g,98,85+(f>.3?0:1),1,1,'#fff2c0');
+  if(!S.f.wc||S.f.terug)for(let i=0;i<6;i++){const p=((t/2600)+i/6)%1;g.fillStyle=`rgba(210,210,220,${.35*(1-p)})`;g.fillRect(124+Math.sin(p*6+i)*3|0,64-p*34|0,1,1)}
+  for(let i=0;i<4;i++){const p=((t/3000)+i/4)%1;g.fillStyle=`rgba(255,240,200,${.25*(1-p)})`;g.fillRect(144+((i*7+t/400)%14)|0,16+p*40|0,1,1)}},
+ kaai(g,t){const a=-1.3+Math.sin(t/2600)*.75,ox=40,oy=60;g.save();g.beginPath();g.rect(76,0,160,62);g.clip();const gr=g.createRadialGradient(ox,oy,4,ox,oy,190);gr.addColorStop(0,'rgba(230,236,255,.28)');gr.addColorStop(1,'rgba(230,236,255,0)');g.fillStyle=gr;g.beginPath();g.moveTo(ox,oy);g.lineTo(ox+Math.cos(a-.05)*220,oy+Math.sin(a-.05)*220);g.lineTo(ox+Math.cos(a+.05)*220,oy+Math.sin(a+.05)*220);g.closePath();g.fill();g.restore();
+  const k=t/260|0;for(let i=0;i<16;i++){const x=76+(i*37)%160,y=64+((i*13)%20);if(hash(i,k)>.6)R(g,x,y,2,1,'rgba(200,215,240,.55)')}
+  if(!S.f.duif){const b=((t/700|0)%5===0)?1:0,pk=((t/1900|0)%3===0);R(g,100,7+b,5,3,'#8a8e9a');R(g,101,7+b,3,1,'#a8acb8');R(g,105,pk?7+b:5+b,2,2,'#9aa0aa');R(g,107,pk?8+b:6+b,1,1,'#e8a040');R(g,101,10+b,1,2,'#c87050');R(g,103,10+b,1,2,'#c87050')}},
+ centrale(g,t){const k=t/500|0;for(let r=0;r<4;r++)for(let c=0;c<8;c++){const n=hash(r*8+c,k>>1);if(n>.86)R(g,117+c*11,27+r*9,5,2,'#ffb848')}
+  const a=(t/1000)*Math.PI/30-Math.PI/2;g.strokeStyle='#8a1a1a';g.lineWidth=1;g.beginPath();g.moveTo(160.5,13.5);g.lineTo(160.5+Math.cos(a)*4,13.5+Math.sin(a)*4);g.stroke();
+  const m=S.f.heard?-Math.PI/2+Math.PI/2*1.0:-Math.PI/2-Math.PI/30*1;R(g,160,13,1,1,'#2a2a2a');g.strokeStyle='#1a1a1a';g.beginPath();g.moveTo(160.5,13.5);g.lineTo(160.5+Math.cos(m)*4,13.5+Math.sin(m)*4);g.stroke();
+  for(let i=0;i<6;i++){const x=(i*29+t/70)%60+24,y=60+((i*41+t/110)%40);g.fillStyle='rgba(255,240,190,.3)';g.fillRect(x|0,y|0,1,1)}},
+ staf(g,t){for(let i=0;i<5;i++){const p=((t/1800)+i/5)%1;g.fillStyle=`rgba(240,240,240,${.4*(1-p)})`;g.fillRect(189+Math.sin(p*7+i)*2|0,51-p*22|0,1,1)}const f=(Math.sin(t/70)+Math.sin(t/23))*.5;R(g,179,84,14,5,f>0?'#e8701a':'#c8501a');g.save();g.globalAlpha=.08+.04*f;g.fillStyle='#ff9040';g.beginPath();g.ellipse(186,96,30,10,0,0,7);g.fill();g.restore();
+  if(S.sol[5]){const b=((t/900|0)%4===0)?1:0;R(g,80,56+b,3,3,'#9aa0aa');R(g,83,57+b,1,1,'#e8a040')}},
+ sluis(g,t){for(let k=0;k<3;k++){const y=50+k*14,x=((t/(60+k*25))+k*90)%420-100;const gr=g.createLinearGradient(x,0,x+160,0);gr.addColorStop(0,'rgba(190,200,220,0)');gr.addColorStop(.5,'rgba(190,200,220,.13)');gr.addColorStop(1,'rgba(190,200,220,0)');g.fillStyle=gr;g.fillRect(x,y,160,12)}
+  const kk=t/300|0;for(let i=0;i<12;i++){const x=100+(i*29)%120,y=78+((i*7)%16);if(hash(i,kk)>.65)R(g,x,y,2,1,'rgba(200,215,240,.5)')}
+  if(S.ch>=3&&!S.f.sbrug&&!S.sol[10])R(g,177,68,1,1,(t/500|0)%2?'#ff5a3a':'#6a1a10');if(S.ch>=3&&!S.f.sbrug&&S.sol[10])R(g,177,68,1,1,'#ff5a3a')},
+ pakhuis(g,t){const a=Math.sin(t/900)*.12,lx=160+Math.sin(a)*14,ly=4+Math.cos(a)*10;g.strokeStyle='#1a1a1a';g.beginPath();g.moveTo(160.5,0);g.lineTo(lx,ly);g.stroke();R(g,lx-3,ly,7,3,'#3a3a30');R(g,lx-2,ly+3,5,2,'#ffe8a0');
+  g.save();g.globalAlpha=.07;g.fillStyle='#ffe0a0';g.beginPath();g.moveTo(lx,ly+4);g.lineTo(lx-60+a*80,120);g.lineTo(lx+60+a*80,120);g.closePath();g.fill();g.restore();
+  const h=Math.sin(t/1300)*2;R(g,250+h,20,2,6,'#3a3e46');R(g,248+h,26,4,2,'#5a5e66')},
+ machine(g,t){const p=(t%1600)/1600;if(p<.7)R(g,196,16+p/.7*98|0,1,2,'#8ab0d0');else{R(g,193,116,1,1,'#8ab0d0');R(g,199,116,1,1,'#8ab0d0')}
+  const fl=((t/80|0)%41===0)||((t/60|0)%67===5);if(fl){g.fillStyle='rgba(0,0,0,.3)';g.fillRect(0,0,W,H)}
+  if(S.f.rooster&&!S.sol[10])R(g,240,44,1,1,(t/600|0)%2?'#ff5a3a':'#3a0a08')}};
+
+/* ---------- overgang tussen kamers ---------- */
+let fadeAt=0;
+function drawFade(t){const d=performance.now()-fadeAt;if(d<360){X.fillStyle=`rgba(0,0,0,${1-d/360})`;X.fillRect(0,0,W,H)}}
+
+/* ---------- tussenscènes in de wereld (zoals de oude LucasArts-avonturen) ---------- */
+/* De speler verliest even de controle: personages lopen en praten in de echte kamers.
+   cutBegin() · cutRoom(kamer,{f:{vlaggen},me:[x,y,kijk],noNpcs}) · actor(wie,x,y,kijk) · walkA(wie,x,y) · removeA(wie)
+   cs(tekst,wie) = zeggen · cw(ms) = wachten · cutSet(vlag,waarde) = blijvende wijziging · cutEnd({room,me}) */
+const cut={on:false,skip:false,hideMe:false,hideNpcs:false,actors:[],saved:null};
+const cutA=k=>cut.on?cut.actors.find(a=>a.k===k):null;
+function cs(t,who){return cut.skip?Promise.resolve():say(t,who)}
+function cw(ms){return cut.skip?Promise.resolve():new Promise(r=>{const end=Date.now()+ms;const tick=()=>{if(cut.skip||Date.now()>=end)return r();setTimeout(tick,40)};tick()})}
+function cutBegin(){cut.on=true;cut.skip=false;cut.actors=[];cut.saved={room:S.room,f:JSON.parse(JSON.stringify(S.f)),x:P.x,y:P.y,face:P.face};
+ document.body.classList.add('cut');document.getElementById('skipCut').hidden=false;P.tx=null;pend=null;hover=null;sel=null;sentence()}
+function cutRoom(k,o={}){S.f=Object.assign(JSON.parse(JSON.stringify(cut.saved.f)),o.f||{});if(S.room!==k){SND.room(k);fadeAt=performance.now()}S.room=k;cut.actors=[];
+ cut.hideMe=!o.me;if(o.me){P.x=o.me[0];P.y=o.me[1];P.face=o.me[2]||1}cut.hideNpcs=!!o.noNpcs;redraw()}
+function cutSet(f,v){S.f[f]=v;cut.saved.f[f]=v;redraw()}
+function actor(k,x,y,face=0){cut.actors.push({k,x,y,face,tx:null,wt:0})}
+function removeA(k){cut.actors=cut.actors.filter(a=>a.k!==k)}
+function walkA(k,x,y){const a=cutA(k);if(!a)return Promise.resolve();if(cut.skip){a.x=x;a.y=y;return Promise.resolve()}return new Promise(r=>{a.tx=x;a.ty=y;a.done=r})}
+function stepActors(){if(!cut.on)return;cut.actors.forEach(a=>{if(a.tx===null)return;const dx=a.tx-a.x,dy=a.ty-a.y,d=Math.hypot(dx,dy),v=1.1*sc(a.y);a.wt++;if(Math.abs(dx)>.5)a.face=dx>0?1:-1;
+ if(d<=v){a.x=a.tx;a.y=a.ty;a.tx=null;const f=a.done;a.done=null;if(f)f()}else{a.x+=dx/d*v;a.y+=dy/d*v}})}
+function cutSkip(){if(!cut.on||cut.skip)return;cut.skip=true;const q=Q.splice(0);q.forEach(x=>x.res());if(cur)endLine();
+ cut.actors.forEach(a=>{if(a.tx!==null){a.x=a.tx;a.y=a.ty;a.tx=null;const f=a.done;a.done=null;if(f)f()}})}
+function cutEnd(o={}){const s=cut.saved;S.f=s.f;cut.on=false;cut.skip=false;cut.actors=[];cut.hideMe=false;cut.hideNpcs=false;
+ const rm=o.room||s.room;if(S.room!==rm||true)SND.room(rm);S.room=rm;const m=o.me||[s.x,s.y,s.face];P.x=m[0];P.y=m[1];P.face=m[2]||1;P.tx=null;S.px=P.x;S.py=P.y;
+ document.body.classList.remove('cut');document.getElementById('skipCut').hidden=true;redraw();save();updChap()}
+document.getElementById('skipCut').onclick=()=>cutSkip();
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cut.on&&MOD.hidden)cutSkip()});
+
+/* --- de scènes --- */
+async function sceneOpening(){cutBegin();
+ cutRoom('kaai');actor('dorr',150,130,1);await cw(300);await walkA('dorr',262,112);
+ await cs('Udo. Vanaf vanavond komt hier niemand meer binnen zonder nachtpas.','dorr');await cs('Jawohl, Herr Hauptmann.','udo');
+ await cs('Ook geen Belgen met een vriendelijk gezicht.','dorr');await cs('Jawohl. Geen vriendelijke gezichten.','udo');
+ await walkA('dorr',200,140);removeA('dorr');
+ actor('me',150,140,-1);await walkA('me',46,112);SND.sfx('deur');removeA('me');
+ cutRoom('cafe');actor('me',34,118,1);await walkA('me',176,120);
+ await cs('Lies! Na de avondklok nog op straat?','fien');await cs('Ge zei dat het dringend was.','me');
+ await cs('De Engelsen zijn in Brussel. Morgen of overmorgen staan ze hier.','fien');
+ await cs('En Dorr, de havencommandant, wil hun een cadeau geven: een haven zonder sluis.','fien');
+ await cs('Hij laat de sluis opblazen voor hij vertrekt. Maar hoe en wanneer, dat weten we niet.','fien');
+ await cs('Zijn bevelen lopen over úw schakelbord, Lies. Elke avond om elf uur belt hij. Luister mee.','fien');
+ await cs('In het havenkantoor? Daar staat Udo aan de deur. Zonder nachtpas kom ik er niet in.','me');
+ await cs('Achiel daar heeft er een. Hij werkt voor de Duitsers, en hij hangt zijn jas altijd aan de kapstok.','fien');
+ await cs('...en de Schelde, die blijft maar stromen, tralalaa...','achiel');
+ cutEnd({room:'cafe',me:[176,120,-1]})}
+async function sceneDorr(){const sx=P.x,sy=P.y,sf=P.face;cutBegin();
+ cutRoom('centrale');actor('me',sx,sy,sf);await cw(300);
+ await cs('Laarzen op de trap. Er komt iemand naar boven.','me');
+ await walkA('me',252,104);await cs('Snel. Achter de archiefkast.','me');removeA('me');await cw(400);
+ SND.sfx('deur');actor('dorr',20,128,1);await walkA('dorr',150,110);
+ await cs('Lijn zeven. Ingeplugd.','dorr');await cs('En de stoel is nog warm.','dorr');await cs('Udo!','dorr');
+ actor('udo',20,132,1);await walkA('udo',96,120);await cs('Herr Hauptmann?','udo');
+ await cs('Wie is er vanavond binnengekomen?','dorr');
+ if(S.f.binnen==='pas'){await cs('Alleen de juffrouw van de telefoon. Achiella.','udo');await cs('Achiella.','dorr');await cs('Er bestaat geen Achiella, Udo.','dorr');await cs('...Nein, Herr Hauptmann.','udo')}
+ else{await cs('Niemand, Herr Hauptmann! Ik hoorde alleen een sleepboot. En iets in de kolenkelder. Ratten.','udo');await cs('Ratten luisteren geen telefoons af, Udo.','dorr')}
+ await cs('Er zit hier iemand in het gebouw. Jij staat aan de deur, en niemand gaat nog naar buiten.','dorr');
+ await cs('Mijn mannen zijn aan het inpakken. Bij zonsopgang laten we alles doorzoeken. Tot de laatste kast.','dorr');
+ await cs('Jawohl.','udo');SND.sfx('slot');await Promise.all([walkA('dorr',18,128),walkA('udo',18,134)]);removeA('dorr');removeA('udo');SND.sfx('deur');await cw(500);
+ actor('me',252,108,-1);await cs('...tot de laatste kast.','me');
+ cutEnd({room:'centrale',me:[252,110,-1]})}
+async function sceneSoep(){cutBegin();
+ cutRoom('kaai',{f:{udoCafe:1}});actor('udo',298,106,0);await cw(400);
+ actor('fien',44,114,1);await walkA('fien',272,112);
+ await cs('Udo, jongen. Ge staat hier al heel de avond te bibberen.','fien');
+ await cs('Ich darf nicht weg, Frau Claes. Befehl.','udo');
+ await cs('Een kom soep is geen weg. Het is maar twintig stappen, en van aan mijn toog ziet ge uw deur.','fien');
+ await cs('...Mit Wurst?','udo');await cs('Met wat er is. Kom.','fien');
+ await Promise.all([walkA('fien',46,114),walkA('udo',60,116)]);SND.sfx('deur');removeA('fien');removeA('udo');await cw(500);
+ SND.sfx('deur');actor('me',273,106,-1);await walkA('me',200,120);
+ await cs('Merci, Fien. Ik ben u een pot stroop schuldig.','me');
+ cutEnd({room:'kaai',me:[200,120,-1]})}
+
+/* ---------- hints ---------- */
+function hint(){const f=S.f,s=S.sol;
+ if(!s[1]){if(f.koevoet&&!f.pas)return 'Gebruik de koevoet op het kolenluik onderaan het havenkantoor.';
+  if(!f.pas){if(f.wc)return 'Achiel is naar het koertje. Doorzoek nu zijn jas aan de kapstok.';if(has('jenever'))return 'Geef Achiel de jenever: kies Geef, tik het glaasje aan en dan Achiel.';return 'Udo wil een nachtpas zien. Achiel heeft er een in zijn jas, maar hij laat ze niet uit het oog. Hoe krijg je hem even weg? Praat met Fien. (Er is ook een andere weg binnen: kijk eens goed rond op de kaai.)'}
+  if(!has('valsepas')){if(!f.tas)return 'Er staat een foto van Achiel op zijn pas. Heb je zelf een foto? Kijk in je handtas.';if(!f.plak)return f.stroop?'Gebruik de stroop met je pasfoto.':'Je pasfoto moet op de pas blijven kleven. Wat kleeft er op de toog van Fien?';return 'Gebruik je pasfoto met de nachtpas.'}
+  return 'Geef de valse nachtpas aan Udo, aan de deur van het havenkantoor.'}
+ if(!s[2]){if(!f.kopPak)return 'Pak je koptelefoon van je bureau.';if(!f.kop)return f.tas?'Het draadje van de stekker hangt los. Klem het vast met de haarspeld uit je handtas.':'Het draadje van de stekker hangt los. Zoek in je handtas iets om het vast te klemmen.';if(!f.lijst)return 'Op welke lijn belt Dorr? Lees het briefje naast het schakelbord.';return 'Gebruik de koptelefoon op het schakelbord. Dorr is de havencommandant: in het Duits Hafenkommandant.'}
+ if(!s[3])return f.gids?'Bel Het Anker: gebruik de koptelefoon op het schakelbord, kies een buitenlijn en draai het nummer uit de telefoongids.':'Je bent telefoniste. Bel iemand die je kan helpen. Het nummer van Het Anker staat in de telefoongids.';
+ if(!s[4]){if(!has('kniptang'))return 'Het hek rond de kraanladder zit op slot. In Fiens gereedschapskist, onder de toog, ligt een kniptang.';if(!f.hek)return 'Knip het hangslot van het hek rond de kraanladder door met de kniptang.';if(!f.slinger)return 'Klim in de kraan: in de cabine ligt iets waarmee je de draaibrug kunt draaien.';return 'Gebruik de slinger op de draaibrug.'}
+ if(!s[5]){if(has('duif'))return 'Geef de duif aan Staf.';if(has('graan'))return 'Gebruik het graan op de duif op de kraan, op de kaai.';return 'Staf mist zijn duif Bertha. Er zit een duif op de kraan. Waarmee lok je een duif naar beneden? Kijk naast Fiens toog.'}
+ if(!s[6])return 'Achiel bewaakt pakhuis 12 en luistert alleen naar de Kommandantur. Bel het pakhuis met Stafs telefoon (het nummer staat op Mariettes briefje: 5) en gebruik het wachtwoord uit hoofdstuk 1.';
+ if(!s[7])return f.getij?'Op het deksel van de kist staat "HW 4.9. früh": het vroege hoogwater van 4 september. Zoek het uur op de getijdentabel en tik het in als vier cijfers.':'Op het deksel van de kist staat "HW 4.9. früh". HW is hoogwater. Bij Staf hangt een getijdentabel.';
+ if(!s[8])return has('pakje')?'Geef Udo zijn pakje en zeg hem dan het juiste.':f.pakje?'Praat met Udo.':'Udo heeft het koud en kreeg zijn post nooit. In pakhuis 12 staat een postzak van de Feldpost.';
+ if(!s[9]){if(!f.luikMK)return 'Open het luik naar de machinekamer met Stafs sleutel.';if(!has('moersleutel'))return 'Het rooster zit vast met bouten. Aan Stafs werkbank hangt een moersleutel.';return 'Gebruik de moersleutel op het rooster.'}
+ if(!s[10])return f.plan?'Knip de juiste draad met de kniptang. Volgens Dorrs plan is de Zündleitung de ontsteking.':'Lees eerst Dorrs plan: gebruik het in je inventaris.';
+ if(!s[11])return 'De zwarte kabel naar lading B loopt langs de sluisbrug, waar Dorr op staat. Wat gebeurt er met die kabel als de brug draait? Gebruik de slinger op het draaiwerk.';
+ return 'Je bent klaar. De sluis staat er nog.'}
+
+/* ---------- toegankelijke klikzones ---------- */
+let spotSig='';
+function refreshSpots(){const box=document.getElementById('spots');if(!box)return;const l=hsList(),sig=S.room+'|'+l.map(h=>h.id+h.r.join(',')).join(';');if(sig===spotSig)return;spotSig=sig;box.replaceChildren();
+ l.forEach(h=>{const bt=document.createElement('button');bt.type='button';bt.setAttribute('aria-label',h.n);const[a,c,w,hh]=h.r;Object.assign(bt.style,{left:a/W*100+'%',top:c/H*100+'%',width:w/W*100+'%',height:hh/H*100+'%'});
+  bt.onfocus=()=>{hover=h;sentence()};bt.onblur=()=>{if(hover===h){hover=null;sentence()}};
+  bt.onclick=()=>{if(cur){endLine();return}if(cut.on||busy||!MOD.hidden)return;hover=h;sentence();walkTo(h.w[0],h.w[1],()=>{const fx=h.r[0]+h.r[2]/2;if(Math.abs(fx-P.x)>2)P.face=fx>P.x?1:-1;act(h)})};box.append(bt)})}
+
+/* ---------- combinaties en geven ---------- */
+const COMBO={'pasfoto+stroop':()=>plakFoto(),'nachtpas+pasfoto':()=>makePas(),'nachtpas+stroop':'Stroop op Achiels gezicht? Verleidelijk. Maar ik wil er mijn eigen foto op.','haarspeld+koptelefoon':()=>fixKop(),
+ 'koptelefoon+stroop':'Stroop in een koptelefoon. Daar wordt niemand beter van.','haarspeld+nachtpas':'Een haarspeld houdt geen foto vast.','haarspeld+pasfoto':'Een haarspeld houdt geen foto vast.','idkaart+pasfoto':'Mijn identiteitskaart heeft al een foto. Het probleem is: het is geen nachtpas.','idkaart+nachtpas':'Twee passen. Één ervan is goed genoeg voor Udo, en het is niet de mijne.'};
+const NUSE={};const DUMMY=0;
+const NGEEF={staf:useAll({duif:()=>giveDuif(),slaghoedjes:'Houd ze maar bij u, meiske. Ik wil die dingen niet in huis.',plan:async()=>{await say('Lading A in de machinekamer, lading B in mijn buitendeur.','staf');await say('Die schoft.','staf')},jenever:'Na de oorlog, meiske.',pakje:'Dat is niet voor mij. Zie de naam.'},k=>'Hou maar.'),
+ fien:{jenever:'Voor mij? Nee, kind. Ik drink pas als de Engelsen hier zijn.',nachtpas:'Steek dat weg! Als Achiel dat ziet...',valsepas:'"Achiel Mortelmans". Gij zijt gek, Lies. Ik hou van u.',stroop:'Houd ze maar.'},
+ achiel:{jenever:()=>giveJenever(),nachtpas:'Die geef ik hem beter nog niet terug.',valsepas:'Dat zou een vreemd gesprek worden.',stroop:'Stroop? Ik ben geen pannenkoek, juffrouw.','idkaart':'Mijn identiteitskaart gaat Achiel niets aan.'},
+ udo:useAll({valsepas:()=>udoPas(),nachtpas:()=>udoGeef('nachtpas'),idkaart:async()=>{await say('Mijn identiteitskaart.');await say('Een identiteitskaart is voor overdag. Na de avondklok wil ich einen Nachtausweis sehen. Mit Stempel.','udo')},
+  jenever:async()=>{await say('Nein, nein. Ich bin im Dienst.','udo');await say('Bij Achiel werkt dat wel.')},pakje:()=>udoPakje(),pasfoto:'Ein Foto? Für mich? Fräulein... ich bin verlobt.',stroop:'Stroop? Danke, nein.'},k=>'Nein, danke.')};
+
+function choose(opts){return new Promise(res=>{const pad=$('#pad');pad.hidden=true;const d=document.createElement('div');d.id='dlg';d.innerHTML=opts.map((o,i)=>`<button data-o="${i}">${esc(o)}</button>`).join('');pad.after(d);SENT.textContent=' ';
+ d.onclick=e=>{const b=e.target.closest('button');if(!b)return;d.remove();pad.hidden=false;sentence();res(+b.dataset.o)}})}
+async function talk(k){if(k==='dorr')return dorrTalk();for(;;){const o=(DLG[k]||[]).filter(x=>!x.if||x.if());const i=await choose([...o.map(x=>x.t),'Dat was het.']);
+  if(i>=o.length)return;await say(o[i].t);if(await o[i].do())return}}
+
+MB.addEventListener('click',e=>{const x=e.target.closest('.seg[data-g] button');if(!x)return;x.parentNode.querySelectorAll('button').forEach(y=>y.classList.toggle('on',y===x))});
+/* ---------- hulpjes voor puzzelvensters ---------- */
+const val=(b,id)=>(b.querySelector('#'+id)||{}).value||'';
+function restore(b,n,vals){if(!S.sol[n])return;Object.entries(vals).forEach(([k,v])=>{const e=b.querySelector('#'+k);if(e){e.value=v;return}const s=b.querySelector(`.seg[data-g="${k}"] button[data-v="${v}"]`);if(s)s.classList.add('on');const c=b.querySelector(`.chk[data-c="${k}"]`);if(c)String(v).split(',').forEach(i=>{const x=c.querySelector(`input[value="${i}"]`);if(x)x.checked=true})})}
+
+/* menu en start */
+function intro(){return `<h2>Zondag 3 september 1944</h2><p>Je bent Lies Verbist, telefoniste in het havenkantoor van Antwerpen. Overdag steek je stekkers in een schakelbord. 's Avonds draag je berichten rond voor het verzet.</p><p>Vandaag is Brussel bevrijd. De Duitsers in Antwerpen pakken hun koffers. Maar wie vertrekt, laat graag iets achter. Of laat er iets van over.</p><p>Fien van café Het Anker liet je komen. Dringend, zei ze. Om tien uur is het avondklok. Het is nu kwart voor elf.</p><div class="cards"><div class="card"><b>Fien</b>bazin van Het Anker, en van het verzet in de haven</div><div class="card"><b>Achiel</b>werkt voor de Duitsers op de haven, drinkt voor twee</div><div class="card"><b>Udo</b>jonge Duitse wachtpost aan het havenkantoor</div><div class="card"><b>Hauptmann Dorr</b>de havencommandant</div></div>`}
+function title(){const sv=load();const b=modal(`<div class="title"><div class="stamp">AVONDKLOK</div><div class="big">HOOGTIJ</div><div class="sub">Antwerpen · 3 september 1944 · 22:45</div><p style="max-width:520px;margin:0 auto 18px">Een point-and-click-avontuur. De Duitsers trekken weg uit Antwerpen, maar ze willen de haven niet heel achterlaten.</p>
+<div class="row" style="justify-content:center">${sv?'<button class="btn" data-c>Verder spelen</button>':''}<button class="btn ${sv?'alt':''}" data-n>Nieuw spel</button></div>
+<p style="color:#8c93a8;margin-top:18px;font-size:18px">Kies een werkwoord en tik dan op iets in de scène. Je spullen staan rechts (op een gsm: onderaan). Tik op tekst om ze over te slaan.</p></div>`,true);
+ SHEET.querySelector('.xb').hidden=true;lock=true;
+ const start=fresh=>{SHEET.querySelector('.xb').hidden=false;lock=false;if(fresh){S=S0();save()}else S=sv;P.x=S.px;P.y=S.py;P.tx=null;redraw();SND.room(S.room);drawInv();updChap();closeModal();
+  if(!fresh&&S.ch>=9)return endScreen();
+  if(fresh){const m=modal(intro()+`<div class="row"><button class="btn" data-go>Aan de slag</button></div>`);m.querySelector('[data-go]').onclick=closeModal;
+   onClose=async()=>{await sceneOpening();toast('Tip: kies Praat met en tik op Fien')}}
+  else if(S.ch>1&&S.ch<4&&!S.f['cs'+S.ch])chapterStart(S.ch)};
+ if(sv)b.querySelector('[data-c]').onclick=()=>{goFs();SND.start();start(false)};b.querySelector('[data-n]').onclick=()=>{goFs();SND.start();start(true)}}
+$('#bMenu').onclick=()=>{if(!MOD.hidden)return;const b=modal(`<h2>Menu</h2><div class="row"><button class="btn" data-l>Logboek</button><button class="btn alt" data-o>Intro herlezen</button><button class="btn alt" data-r>Opnieuw beginnen</button></div><p id="cf" class="fb"></p>`,true);
+ b.querySelector('[data-l]').onclick=logbook;b.querySelector('[data-o]').onclick=()=>modal(intro());
+ b.querySelector('[data-r]').onclick=e=>{const f=b.querySelector('#cf');if(f.dataset.s){try{localStorage.removeItem(KEY)}catch(x){}closeModal();title()}else{f.dataset.s=1;f.textContent='Tik nog eens om alles te wissen.'}}};
+
+/* volledig scherm en passend formaat */
+const DE=document.documentElement,fsOn=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+function goFs(){try{const r=(DE.requestFullscreen||DE.webkitRequestFullscreen||function(){}).call(DE);if(r&&r.catch)r.catch(()=>{})}catch(e){}}
+function exitFs(){try{const r=(document.exitFullscreen||document.webkitExitFullscreen).call(document);if(r&&r.catch)r.catch(()=>{})}catch(e){}}
+const bFs=$('#bFs');if(document.fullscreenEnabled||document.webkitFullscreenEnabled)bFs.hidden=false;
+bFs.onclick=()=>fsOn()?exitFs():goFs();
+const bSnd=$('#bSnd');bSnd.textContent=SND.on?'Geluid aan':'Geluid uit';bSnd.onclick=()=>{const o=SND.toggle();bSnd.textContent=o?'Geluid aan':'Geluid uit';if(o)SND.room(S.room)};
+function fit(){const g=$('#game');bFs.textContent=fsOn()?'Scherm verkleinen':'Volledig scherm';if(innerWidth<600){g.style.maxWidth='';return}
+ const rest=$('#top').offsetHeight+$('#ui').offsetHeight+34,w=Math.max(560,Math.min(innerWidth-16,(innerHeight-rest)*320/144));g.style.maxWidth=fsOn()||innerWidth>1000?(w+16)+'px':'980px'}
+addEventListener('resize',fit);document.addEventListener('fullscreenchange',fit);document.addEventListener('webkitfullscreenchange',fit);
+drawVerbs();drawInv();sentence();updChap();fit();
+(document.fonts&&document.fonts.load?Promise.race([document.fonts.load('10px VT323'),new Promise(r=>setTimeout(r,1500))]):Promise.resolve()).then(()=>{redraw();step()});
+title();
+}
+</script>
+</body>
+</html>
