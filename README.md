@@ -1,7 +1,8 @@
-# Vier avonturen
+# Vijf avonturen
 
-Vier point-and-click-avonturen in de stijl van de VGA-spellen uit de jaren 90, met een startpagina.
+Vijf point-and-click-avonturen in de stijl van de VGA-spellen uit de jaren 90, met een startpagina.
 
+- **De Wakkere Wulk**: Oostende, 1724
 - **De Geuzenkist**: Hollegem aan de Schelde, zomer 1988
 - **Hoogtij**: Antwerpen, 3 september 1944
 - **De Sterrenschijf**: Luxor, 1934
