@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Drie avonturen</title>
+<title>Vier avonturen</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=Courier+Prime:wght@400;700&display=swap">
 <style>
 /* VOICE: speelse spelhal-kast uit de jaren 90, droog en warm; geen marketingtaal.
-   IDEA: het keuzescherm van een oude spellenkast: drie spellen, elk met zijn eigen doosillustratie.
-   PICTURE: de echte pixelscènes uit de drie spellen, groot en scherp, als doosvoorkant.
+   IDEA: het keuzescherm van een oude spellenkast: vier spellen, elk met zijn eigen doosillustratie.
+   PICTURE: de echte pixelscènes uit de vier spellen, groot en scherp, als doosvoorkant.
    COLOUR and TYPE: nachtblauw #070a14 van de spellen, papier #e6e0cf, geel #ffe08a als enige accent; VT323 voor titels, Courier Prime voor tekst.
-   LAYOUT: smalle kop, dan drie spellen onder elkaar: beeld over de volle breedte, tekst in twee kolommen eronder, onder 760px in één kolom. */
+   LAYOUT: smalle kop, dan vier spellen onder elkaar: beeld over de volle breedte, tekst in twee kolommen eronder, onder 760px in één kolom. */
 :root{color-scheme:dark;--bg:#070a14;--panel:#10162a;--edge:#24304f;--ink:#e6e0cf;--mut:#8c93a8;--hi:#ffe08a;--teal:#5fb8ad}
 :root[data-theme=light]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -30,7 +30,7 @@ a{color:var(--hi)}
 .top .tag{display:inline-block;margin-top:14px;font:13px 'Courier Prime',monospace;color:var(--mut)}
 </style>
 <header class="top">
- <h1>Drie avonturen</h1>
+ <h1>Vier avonturen</h1>
  <p>Point-and-click zoals in de VGA-spellen van de jaren 90: kijk rond, raap op, combineer en praat. Elk avontuur duurt ongeveer een uur, in drie hoofdstukken.</p>
  <span class="tag">Werkt op computer en gsm. Je voortgang blijft bewaard in deze browser.</span>
 </header>
@@ -77,6 +77,9 @@ a{color:var(--hi)}
 <script>
 {
 const G=[
+ {f:'geuzenkist',key:'geuzenkist-spel-v1',t:'De Geuzenkist',stamp:'SPRINGTIJ',where:'Hollegem aan de Schelde · zomer 1988',
+  p:'Jij bent Lotte, twaalf jaar. Een logboek van vier eeuwen oud wijst naar de oorlogskas van de geuzen, ergens onder de dijk. Een antiquair uit Antwerpen zoekt mee, en vannacht staat het water lager dan in achttien jaar.',
+  alt:'Een dijk aan de Schelde bij zonsondergang, met een kerktoren, een klein museum, een veersteiger en een molen. Op het pad staan Lotte, haar broertje, de veerman, de kosteres en een man in een lange jas.'},
  {f:'hoogtij',key:'hoogtij-spel-v1',t:'Hoogtij',stamp:'AVONDKLOK',where:'Antwerpen · 3 september 1944',
   p:'De Duitsers trekken weg uit Antwerpen, maar ze willen de haven niet heel achterlaten. Jij bent Lies, telefoniste en lid van het verzet. Je hebt tot het hoogtij van 04:17.',
   alt:'Een kaai in Antwerpen bij nacht, met een kraan, de Schelde en een Duitse wachtpost aan het havenkantoor.'},
