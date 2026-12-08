@@ -1,7 +1,8 @@
-# Drie avonturen
+# Vier avonturen
 
-Drie point-and-click-avonturen in de stijl van de VGA-spellen uit de jaren 90, met een startpagina.
+Vier point-and-click-avonturen in de stijl van de VGA-spellen uit de jaren 90, met een startpagina.
 
+- **De Geuzenkist**: Hollegem aan de Schelde, zomer 1988
 - **Hoogtij**: Antwerpen, 3 september 1944
 - **De Sterrenschijf**: Luxor, 1934
 - **De Nachtshift**: een datacenter in de Antwerpse haven
