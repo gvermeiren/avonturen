@@ -2,6 +2,7 @@
 
 Point-and-click-avonturen in de stijl van de VGA-spellen uit de jaren 90, met een startpagina.
 
+- **Het valse blauw**: Brugge, 1460
 - **Station Halley**: een maanbasis, 2091
 - **Moord in het kuurhotel**: Spa, 1926
 - **De Wakkere Wulk**: Oostende, 1724
