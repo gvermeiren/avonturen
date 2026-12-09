@@ -1,7 +1,8 @@
-# Vijf avonturen
+# Zes avonturen
 
-Vijf point-and-click-avonturen in de stijl van de VGA-spellen uit de jaren 90, met een startpagina.
+Zes point-and-click-avonturen in de stijl van de VGA-spellen uit de jaren 90, met een startpagina.
 
+- **Moord in het kuurhotel**: Spa, 1926
 - **De Wakkere Wulk**: Oostende, 1724
 - **De Geuzenkist**: Hollegem aan de Schelde, zomer 1988
 - **Hoogtij**: Antwerpen, 3 september 1944
