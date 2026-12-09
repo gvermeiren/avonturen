@@ -14,3 +14,5 @@ Point-and-click-avonturen in de stijl van de VGA-spellen uit de jaren 90, met ee
 Spelen: https://gvermeiren.github.io/avonturen/
 
 Elk spel is één HTML-bestand, zonder build. Alle verhalen en personages zijn verzonnen.
+
+De lettertypes (VT323, Caveat en Courier Prime, SIL Open Font License) staan in de map `fonts`, zodat de pagina's niets van buitenaf laden.
