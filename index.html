@@ -28,11 +28,18 @@ a{color:var(--hi)}
 .top h1{font-size:clamp(46px,8vw,84px);line-height:.95;margin:0;color:var(--hi);text-shadow:3px 3px 0 #6a1e14;text-wrap:balance}
 .top p{max-width:62ch;margin:14px 0 0;color:var(--ink)}
 .top .tag{display:inline-block;margin-top:14px;font:13px 'Courier Prime',monospace;color:var(--mut)}
+.kofi{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:6px 18px;background:#6a2a1a;color:#fff;border:2px solid #ff9a6a;font:22px VT323,monospace;text-decoration:none;box-shadow:4px 4px 0 #02040a}
+.kofi:hover{background:#84361f}
+.kofi:active{transform:translate(2px,2px);box-shadow:2px 2px 0 #02040a}
+.kofi .cup{width:24px;height:19px;image-rendering:pixelated}
+.top .kofi{margin:16px 0 0 18px;vertical-align:middle}
+@media(max-width:560px){.top .kofi{margin-left:0;display:flex;width:max-content}}
 </style>
 <header class="top">
  <h1>De Avonturenkast</h1>
  <p>Point-and-click zoals in de VGA-spellen van de jaren 90: kijk rond, raap op, combineer en praat. Elk avontuur duurt ongeveer een uur, in drie hoofdstukken.</p>
  <span class="tag">Werkt op computer en gsm. Je voortgang blijft bewaard in deze browser.</span>
+ <a class="kofi" href="https://ko-fi.com/glennv77" target="_blank" rel="noopener"><svg class="cup" viewBox="0 0 10 8" aria-hidden="true" shape-rendering="crispEdges"><path fill="#fff" d="M1 1h6v1h1v1h1v2h-1v1h-1v1h-5v-1h-1z"/><path fill="#c8402a" d="M2 2h4v1h-1v1h-1v-1h-1v1h-1z"/><path fill="#1e1410" d="M7 3h1v2h-1z"/></svg>Trakteer op een koffie</a>
 </header>
 
 <style>
@@ -71,6 +78,9 @@ a{color:var(--hi)}
   <li>Vast? In het logboek zit een hintknop die alleen de volgende stap verklapt.</li>
   <li>Zet het geluid aan voor de muziek. Linksboven in elk spel kom je terug op deze pagina.</li>
  </ul>
+ <p class="px" style="font-size:24px;color:var(--ink);margin:22px 0 0">Vond je het leuk?</p>
+ <p style="margin:6px 0 12px;max-width:62ch">De spellen zijn gratis en zonder reclame. Met een koffie help je mee aan het volgende avontuur.</p>
+ <a class="kofi" href="https://ko-fi.com/glennv77" target="_blank" rel="noopener"><svg class="cup" viewBox="0 0 10 8" aria-hidden="true" shape-rendering="crispEdges"><path fill="#fff" d="M1 1h6v1h1v1h1v2h-1v1h-1v1h-5v-1h-1z"/><path fill="#c8402a" d="M2 2h4v1h-1v1h-1v-1h-1v1h-1z"/><path fill="#1e1410" d="M7 3h1v2h-1z"/></svg>Trakteer op een koffie</a>
  <p style="margin-top:18px">Alle verhalen en personages zijn verzonnen.</p>
 </footer>
 
