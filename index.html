@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Zes avonturen</title>
+<title>De Avonturenkast</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=Courier+Prime:wght@400;700&display=swap">
 <style>
 /* VOICE: speelse spelhal-kast uit de jaren 90, droog en warm; geen marketingtaal.
-   IDEA: het keuzescherm van een oude spellenkast: zes spellen, elk met zijn eigen doosillustratie.
-   PICTURE: de echte pixelscènes uit de zes spellen, groot en scherp, als doosvoorkant.
+   IDEA: het keuzescherm van een oude spellenkast: alle spellen, elk met zijn eigen doosillustratie.
+   PICTURE: de echte pixelscènes uit de spellen, groot en scherp, als doosvoorkant.
    COLOUR and TYPE: nachtblauw #070a14 van de spellen, papier #e6e0cf, geel #ffe08a als enige accent; VT323 voor titels, Courier Prime voor tekst.
-   LAYOUT: smalle kop, dan zes spellen onder elkaar: beeld over de volle breedte, tekst in twee kolommen eronder, onder 760px in één kolom. */
+   LAYOUT: smalle kop, dan de spellen onder elkaar: beeld over de volle breedte, tekst in twee kolommen eronder, onder 760px in één kolom. */
 :root{color-scheme:dark;--bg:#070a14;--panel:#10162a;--edge:#24304f;--ink:#e6e0cf;--mut:#8c93a8;--hi:#ffe08a;--teal:#5fb8ad}
 :root[data-theme=light]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -30,7 +30,7 @@ a{color:var(--hi)}
 .top .tag{display:inline-block;margin-top:14px;font:13px 'Courier Prime',monospace;color:var(--mut)}
 </style>
 <header class="top">
- <h1>Zes avonturen</h1>
+ <h1>De Avonturenkast</h1>
  <p>Point-and-click zoals in de VGA-spellen van de jaren 90: kijk rond, raap op, combineer en praat. Elk avontuur duurt ongeveer een uur, in drie hoofdstukken.</p>
  <span class="tag">Werkt op computer en gsm. Je voortgang blijft bewaard in deze browser.</span>
 </header>
@@ -77,6 +77,9 @@ a{color:var(--hi)}
 <script>
 {
 const G=[
+ {f:'halley',key:'halley-spel-v1',t:'Station Halley',stamp:'CO2-ALARM',where:'Maanbasis Halley · 2091',
+  p:'Op maanbasis Halley wordt de lucht elk uur dikker. Volgens de directeur is het een sensorfout, en de boor blijft dubbel draaien voor het helium. Jij bent Mira, technicus, met KLAAS aan je zijde: een hulprobot die alles letterlijk neemt.',
+  alt:'Een hangar op de maan met een witte shuttle, een maanrover, ruimtepakken aan de muur en gele kisten. Er staan een technicus met een knot, een gele hulprobot, een directeur in een donker pak en een man in een oranje overall.'},
  {f:'kuurhotel',key:'kuurhotel-spel-v1',t:'Moord in het kuurhotel',stamp:'STORMNACHT',where:'Spa · 1926',
   p:'Tijdens een seance in een kuurhotel slaat de bliksem in, het licht valt uit en de baron sterft aan tafel. Jij bent Odette, telefoniste van het hotel. Je hoort alles. Vóór de commissaris er om zeven uur is, weet jij wie het deed.',
   alt:'Een rood salon met een kristallen kroonluchter en een haardvuur. Rond een ronde tafel met een fluwelen kleed staan een medium met tulband, een dokter, een baron met monocle, een directeur en een secretaresse. Links bij de deur staat de telefoniste.'},

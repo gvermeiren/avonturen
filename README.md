@@ -1,7 +1,8 @@
-# Zes avonturen
+# De Avonturenkast
 
-Zes point-and-click-avonturen in de stijl van de VGA-spellen uit de jaren 90, met een startpagina.
+Point-and-click-avonturen in de stijl van de VGA-spellen uit de jaren 90, met een startpagina.
 
+- **Station Halley**: een maanbasis, 2091
 - **Moord in het kuurhotel**: Spa, 1926
 - **De Wakkere Wulk**: Oostende, 1724
 - **De Geuzenkist**: Hollegem aan de Schelde, zomer 1988
