@@ -1358,6 +1358,13 @@ function fit(){const g=$('#game');bFs.textContent=fsOn()?'Scherm verkleinen':'Vo
 addEventListener('resize',fit);document.addEventListener('fullscreenchange',fit);document.addEventListener('webkitfullscreenchange',fit);
 drawVerbs();drawInv();sentence();updChap();fit();
 (document.fonts&&document.fonts.load?Promise.race([document.fonts.load('10px VT323'),new Promise(r=>setTimeout(r,1500))]):Promise.resolve()).then(()=>{redraw();step()});
+/* ---------- tellen: anonieme spelgebeurtenissen voor Umami (geen cookies, geen persoonsgegevens) ---------- */
+const trk=e=>{try{if(window.umami&&typeof umami.track==='function')umami.track(e)}catch(x){}};
+let solSeen=null;const solNu=()=>Object.keys(S&&S.sol||{}).filter(k=>S.sol[k]);
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('.title [data-n],.title [data-c]');if(!t)return;
+ trk(t.hasAttribute('data-c')?'verder spelen':'nieuw spel');solSeen=null;setTimeout(()=>{solSeen=new Set(solNu())},0)},true);
+{const _save=save;save=function(){const r=_save.apply(this,arguments);try{const nu=solNu();if(solSeen){const tot=Object.keys(BEV).length;for(const k of nu)if(!solSeen.has(k)){trk('doorbraak '+String(k).padStart(2,'0'));if(nu.length>=tot)trk('uitgespeeld')}}solSeen=new Set(nu)}catch(x){}return r}}
+{const _hint=hint;hint=function(){trk('hint');return _hint.apply(this,arguments)}}
 title();
 }
 </script>
