@@ -1,0 +1,102 @@
+{
+ "kast": 1,
+ "uitleg": "Catalogus voor de app De Avonturenkast. versie verandert als het spel verandert.",
+ "spellen": [
+  {
+   "id": "nl-blauw",
+   "taal": "nl",
+   "titel": "Het valse blauw",
+   "waar": "Brugge · 1460",
+   "stempel": "VERZEGELD",
+   "tekst": "Morgen bij de eerste klok gaat het altaarpaneel van je vader per schuit naar de hertog. Maar in de verzegelde kist zit een vervalsing. Jij bent Bette, de dochter van de schilder, en je hebt één nacht om de panelen terug te wisselen zonder dat iemand het merkt.",
+   "alt": "Een schildersatelier bij kaarslicht, met een trap, een lege schildersezel, een brandende haard en een verzegelde kist. Een meisje met een witte kap en een blauwe jurk staat tegenover een oude man in een zwarte tabbaard met een gouden keten.",
+   "url": "https://gvermeiren.github.io/avonturen/blauw.html",
+   "cover": "https://gvermeiren.github.io/avonturen/img/blauw.png",
+   "versie": "194537d9ae"
+  },
+  {
+   "id": "nl-halley",
+   "taal": "nl",
+   "titel": "Station Halley",
+   "waar": "Maanbasis Halley · 2091",
+   "stempel": "CO2-ALARM",
+   "tekst": "Op maanbasis Halley wordt de lucht elk uur dikker. Volgens de directeur is het een sensorfout, en de boor blijft dubbel draaien voor het helium. Jij bent Mira, technicus, met KLAAS aan je zijde: een hulprobot die alles letterlijk neemt.",
+   "alt": "Een hangar op de maan met een witte shuttle, een maanrover, ruimtepakken aan de muur en gele kisten. Er staan een technicus met een knot, een gele hulprobot, een directeur in een donker pak en een man in een oranje overall.",
+   "url": "https://gvermeiren.github.io/avonturen/halley.html",
+   "cover": "https://gvermeiren.github.io/avonturen/img/halley.png",
+   "versie": "312470a750"
+  },
+  {
+   "id": "nl-kuurhotel",
+   "taal": "nl",
+   "titel": "Moord in het kuurhotel",
+   "waar": "Spa · 1926",
+   "stempel": "STORMNACHT",
+   "tekst": "Tijdens een seance in een kuurhotel slaat de bliksem in, het licht valt uit en de baron sterft aan tafel. Jij bent Odette, telefoniste van het hotel. Je hoort alles. Vóór de commissaris er om zeven uur is, weet jij wie het deed.",
+   "alt": "Een rood salon met een kristallen kroonluchter en een haardvuur. Rond een ronde tafel met een fluwelen kleed staan een medium met tulband, een dokter, een baron met monocle, een directeur en een secretaresse. Links bij de deur staat de telefoniste.",
+   "url": "https://gvermeiren.github.io/avonturen/kuurhotel.html",
+   "cover": "https://gvermeiren.github.io/avonturen/img/kuurhotel.png",
+   "versie": "4345810e0c"
+  },
+  {
+   "id": "nl-wulk",
+   "taal": "nl",
+   "titel": "De Wakkere Wulk",
+   "waar": "Oostende · 1724",
+   "stempel": "KANTON",
+   "tekst": "Kapitein Bollaert heeft een slechte oester gegeten en drukt zijn hoed op jouw hoofd. Jij bent Wannes, dertien jaar en scheepsjongen. Vóór middernacht moet de Wulk uitvaren naar Kanton, maar een Hollandse thee-inspecteur zorgt dat niets meezit.",
+   "alt": "De kade van Oostende bij zonsondergang, met een driemaster, een kantoor van de Compagnie en een herberg. Op de kasseien staan een slapende wachter, een groene kapitein en een jongen met een kapiteinshoed.",
+   "url": "https://gvermeiren.github.io/avonturen/wulk.html",
+   "cover": "https://gvermeiren.github.io/avonturen/img/wulk.png",
+   "versie": "461816a801"
+  },
+  {
+   "id": "nl-geuzenkist",
+   "taal": "nl",
+   "titel": "De Geuzenkist",
+   "waar": "Hollegem aan de Schelde · zomer 1988",
+   "stempel": "SPRINGTIJ",
+   "tekst": "Jij bent Lotte, twaalf jaar. Een logboek van vier eeuwen oud wijst naar de oorlogskas van de geuzen, ergens onder de dijk. Een antiquair uit Antwerpen zoekt mee, en vannacht staat het water lager dan in achttien jaar.",
+   "alt": "Een dijk aan de Schelde bij zonsondergang, met een kerktoren, een klein museum, een veersteiger en een molen. Op het pad staan Lotte, haar broertje, de veerman, de kosteres en een man in een lange jas.",
+   "url": "https://gvermeiren.github.io/avonturen/geuzenkist.html",
+   "cover": "https://gvermeiren.github.io/avonturen/img/geuzenkist.png",
+   "versie": "a73a7a4f3b"
+  },
+  {
+   "id": "nl-hoogtij",
+   "taal": "nl",
+   "titel": "Hoogtij",
+   "waar": "Antwerpen · 3 september 1944",
+   "stempel": "AVONDKLOK",
+   "tekst": "De Duitsers trekken weg uit Antwerpen, maar ze willen de haven niet heel achterlaten. Jij bent Lies, telefoniste en lid van het verzet. Je hebt tot het hoogtij van 04:17.",
+   "alt": "Een kaai in Antwerpen bij nacht, met een kraan, de Schelde en een Duitse wachtpost aan het havenkantoor.",
+   "url": "https://gvermeiren.github.io/avonturen/hoogtij.html",
+   "cover": "https://gvermeiren.github.io/avonturen/img/hoogtij.png",
+   "versie": "b1e0621ed7"
+  },
+  {
+   "id": "nl-sterrenschijf",
+   "taal": "nl",
+   "titel": "De Sterrenschijf",
+   "waar": "Egypte · maart 1934",
+   "stempel": "LUXOR · 1934",
+   "tekst": "Jij bent dr. Ida Vanhove, egyptologe uit Gent. Je vond het graf van een sterrenpriester, maar je eigen financier wil de vondst stelen. En hij heeft dynamiet bij.",
+   "alt": "Een gang in een Egyptisch graf, met beelden van Anubis en een verzegelde deur met sterren.",
+   "url": "https://gvermeiren.github.io/avonturen/sterrenschijf.html",
+   "cover": "https://gvermeiren.github.io/avonturen/img/sterrenschijf.png",
+   "versie": "b0441e4b94"
+  },
+  {
+   "id": "nl-nachtshift",
+   "taal": "nl",
+   "titel": "De Nachtshift",
+   "waar": "Antwerpse haven · vandaag · 23:47",
+   "stempel": "LOCKDOWN",
+   "tekst": "Een datacenter in de haven wordt overgenomen, en alle deuren vallen in het slot. Jij bent Sam, de nachttechnicus, en de enige die nog vrij rondloopt.",
+   "alt": "Een laadkade van een datacenter, met een bestelwagen onder rode lampen.",
+   "url": "https://gvermeiren.github.io/avonturen/nachtshift.html",
+   "cover": "https://gvermeiren.github.io/avonturen/img/nachtshift.png",
+   "versie": "a55419ef7e"
+  }
+ ]
+}
